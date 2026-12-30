@@ -1,0 +1,29 @@
+{
+  "split_disjoint": true,
+  "crowd_regenerated_exactly": true,
+  "crowds_verified": 10,
+  "equal_feedback_evaluations": 24,
+  "budget_methods": [
+    "feedback",
+    "random_search",
+    "no_diagnosis",
+    "fixed_radius",
+    "no_feedback",
+    "random_budget"
+  ],
+  "verified_iteration_records": 480,
+  "recomputed_candidates": 1360,
+  "accepted_rounds_total": 378,
+  "rejected_rounds_total": 102,
+  "random_budget_candidates_verified": 240,
+  "grid_selections_verified": 10,
+  "final_metric_rows_verified": 90,
+  "summary_recomputed": true,
+  "reproduction": {
+    "exact_metrics_and_hashes": true,
+    "exact_iteration_logs": true,
+    "reproduced_seeds": [
+      11
+    ]
+  }
+}

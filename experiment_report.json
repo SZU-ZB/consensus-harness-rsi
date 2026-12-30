@@ -1,0 +1,2989 @@
+{
+  "title": "面向众包共识决策的共识 Harness 自主反馈与迭代优化",
+  "research_context": "作者研究方向为众包共识决策。实验把从异构工作者判断形成共识决策的规则与流程作为可优化 Harness。",
+  "rsi_scope": "系统在固定诊断与候选生成规则下，更新共识 Harness 配置（可靠性权重指数 gamma、低可靠工作者过滤阈值 rho、弃权阈值 tau）、提案半径及其继承状态。属于受约束的 Harness 自改进最小闭环，不宣称为开放式自改进。",
+  "optimization_object": [
+    "可靠性权重指数 gamma：工作者权重正比于金标估计准确率的 gamma 次幂，gamma=0 即等权多数票",
+    "低可靠工作者过滤阈值 rho：金标估计准确率低于 rho 的工作者投票权重置零",
+    "弃权阈值 tau：加权投票最高占比低于 tau 的项目弃权（转交人工复核），按固定损失 ln 2 计分",
+    "提案半径：随接受与收益自动扩大或收缩，控制 gamma/rho/tau 的移动步长",
+    "继承状态：当前配置、提案半径与逐轮反馈日志"
+  ],
+  "protocol": {
+    "seeds": [
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      77,
+      88,
+      99,
+      110
+    ],
+    "rounds": 8,
+    "candidates_per_round": 3,
+    "budget_feedback_evaluations": 24,
+    "random_budget_size": 24,
+    "methods": [
+      "initial",
+      "feedback",
+      "random_search",
+      "no_diagnosis",
+      "fixed_radius",
+      "no_feedback",
+      "no_rollback",
+      "random_budget",
+      "grid_feedback"
+    ],
+    "loop_methods": [
+      "feedback",
+      "random_search",
+      "no_diagnosis",
+      "fixed_radius",
+      "no_feedback",
+      "no_rollback"
+    ],
+    "budget_methods": [
+      "feedback",
+      "random_search",
+      "no_diagnosis",
+      "fixed_radius",
+      "no_feedback",
+      "random_budget"
+    ],
+    "no_rollback_evaluations": 16,
+    "method_descriptions": {
+      "initial": "default rule: uniform majority vote, no filter, no abstention",
+      "feedback": "diagnosis-conditioned candidates + adaptive radius + selection + rollback",
+      "random_search": "three iid grid configs per round, same selection and rollback",
+      "no_diagnosis": "progress-template candidates (no diagnosis) + adaptive radius",
+      "fixed_radius": "diagnosis-conditioned candidates + fixed radius 1.0",
+      "no_feedback": "progress-template candidates + fixed radius 1.0 (combined ablation)",
+      "no_rollback": "full proposals, always accepts the better of two modified branches",
+      "random_budget": "one-shot 24 random grid configs, pick best on feedback",
+      "grid_feedback": "exhaustive 504-config grid on feedback (reference, larger budget)"
+    },
+    "initial_config": {
+      "gamma": 0.0,
+      "rho": 0.0,
+      "tau": 0.0
+    },
+    "acceptance": "accept iff best candidate feedback loss < parent feedback loss - 1e-9; no_rollback always accepts the better of its two modified branches",
+    "selection": "minimum feedback referral loss, deterministic slot tie break",
+    "test_access": "Only after every search for a seed is complete. Sealed test metrics never enter proposal, diagnosis or acceptance.",
+    "crowd": {
+      "workers": 24,
+      "votes_per_item": 7,
+      "archetypes_count_low_high": [
+        [
+          4,
+          0.84,
+          0.93
+        ],
+        [
+          5,
+          0.66,
+          0.8
+        ],
+        [
+          6,
+          0.48,
+          0.64
+        ],
+        [
+          5,
+          0.25,
+          0.42
+        ],
+        [
+          4,
+          0.05,
+          0.15
+        ]
+      ],
+      "gold_prior_strength": 2.0,
+      "gold_prior_accuracy": 0.5,
+      "abstain_loss": 0.6931471805599453,
+      "simulation": "worker accuracy drawn uniformly per archetype; confusion matrix off-diagonal mass proportional to class-centroid similarity times Gamma(2,1) noise; each item receives 7 distinct workers sampled uniformly without replacement"
+    },
+    "splits": {
+      "gold": 300,
+      "feedback": 600,
+      "test": 897,
+      "seed": 2026
+    },
+    "diagnosis": {
+      "coverage_low": 0.72,
+      "coverage_high": 0.98,
+      "plateau_gain": 0.01,
+      "order": [
+        "over_abstain if coverage < coverage_low",
+        "no_abstain if coverage > coverage_high",
+        "plateau if previous_gain < plateau_gain",
+        "progress otherwise"
+      ]
+    },
+    "moves": {
+      "gamma_step": 0.8,
+      "rho_step": 0.15,
+      "tau_step": 0.3,
+      "gamma_max": 6.0,
+      "rho_max": 0.6,
+      "tau_max": 0.95
+    },
+    "radius": {
+      "start": 1.0,
+      "min": 0.25,
+      "max": 2.0,
+      "grow": 1.1,
+      "shrink": 0.5,
+      "gain_threshold": 0.01
+    },
+    "random_grid": {
+      "gamma": [
+        0.0,
+        0.5,
+        1.0,
+        1.5,
+        2.0,
+        2.5,
+        3.0,
+        4.0,
+        5.0
+      ],
+      "rho": [
+        0.0,
+        0.05,
+        0.1,
+        0.2,
+        0.3,
+        0.4,
+        0.6
+      ],
+      "tau": [
+        0.0,
+        0.3,
+        0.4,
+        0.5,
+        0.6,
+        0.7,
+        0.8,
+        0.9
+      ]
+    },
+    "scope": "Bounded consensus-harness RSI on a simulated crowdsourcing platform. Diagnostic and update rules are fixed by the experiment designer."
+  },
+  "data": {
+    "dataset": "sklearn.datasets.load_digits（1797 个 8×8 手写数字，10 类，像素除以 16）",
+    "splits": {
+      "gold": 300,
+      "feedback": 600,
+      "test": 897
+    },
+    "split_seed": 2026,
+    "caveat": "load_digits 是 UCI 手写数字原始测试子集的副本；本实验在 1797 个样本内部按固定种子分层重新划分，金标集、反馈集、测试集互斥。"
+  },
+  "crowd": {
+    "workers_per_crowd": 24,
+    "votes_per_item": 7,
+    "archetypes": "4 名专家 0.84-0.93，5 名良好 0.66-0.80，6 名一般 0.48-0.64，5 名较差 0.25-0.42，4 名近随机 0.05-0.15",
+    "confusion": "混淆矩阵对角为真实准确率；非对角按类别质心相似度核与 Gamma(2,1) 扰动分配并逐行归一化",
+    "assignment": "每个项目从 24 名工作者中不放回均匀抽取 7 名作答；同一模拟众包同时产生金标集、反馈集、测试集应答",
+    "reliability_estimation": "金标集上每名工作者的平滑准确率 (正确数 + 2×0.5)/(金标作答数 + 2)",
+    "worker_check_pearson_mean": 0.9872,
+    "worker_check_pearson_min": 0.978,
+    "true_accuracy_range": [
+      0.0505,
+      0.9275
+    ]
+  },
+  "harness": {
+    "consensus_probability": "p_c(i) = sum_{w: a_w=c, a_w^hat >= rho} a_w^hat^gamma / sum_b sum_{w: a_w=b, a_w^hat >= rho} a_w^hat^gamma; 无有效投票时取均匀分布",
+    "decision": "argmax_c p_c；置信度为 max_c p_c；置信度 >= tau 时决策，否则弃权",
+    "referral_loss": "已决项目记 -ln p_{y_i}(i)，弃权项目记 ln 2（约 0.6931）；反馈集 600 项均值即反馈损失，测试集 897 项均值即测试损失"
+  },
+  "diagnosis": {
+    "order": [
+      "over_abstain 若覆盖率 < 0.72",
+      "no_abstain 若覆盖率 > 0.98",
+      "plateau 若上一轮候选增益 < 0.01",
+      "progress 其他"
+    ],
+    "thresholds_are_design_assumptions": true,
+    "candidate_policy": {
+      "no_abstain": [
+        "abstain_up",
+        "sharpen"
+      ],
+      "over_abstain": [
+        "abstain_down",
+        "sharpen"
+      ],
+      "plateau": [
+        "filter_up",
+        "abstain_up"
+      ],
+      "progress": [
+        "sharpen",
+        "abstain_up"
+      ],
+      "steps": {
+        "gamma": 0.8,
+        "rho": 0.15,
+        "tau": 0.3,
+        "multiplied_by_radius": true
+      },
+      "bounds": {
+        "gamma": [
+          0,
+          6
+        ],
+        "rho": [
+          0,
+          0.6
+        ],
+        "tau": [
+          0,
+          0.95
+        ]
+      }
+    },
+    "acceptance": "完整反馈/随机搜索/去诊断：最优候选反馈损失低于父代 1e-9 以上则接受，否则回滚并保留父代配置；去回滚：两个修改分支中取较优者无条件接受",
+    "radius_update": "接受且增益 > 0.01 乘 1.1（上限 2）；其余乘 0.5（下限 0.25）",
+    "stop": "8 轮"
+  },
+  "methods": {
+    "initial": "默认共识规则：等权多数票、无过滤、无弃权（gamma=0, rho=0, tau=0）。",
+    "feedback": "完整闭环：诊断、诊断条件候选、半径适应、反馈集选择、接受或回滚、状态继承。",
+    "random_search": "每轮从预先固定的全局离散网格独立均匀抽取 3 个配置，同样在反馈集选优并接受或回滚；无半径状态。",
+    "no_diagnosis": "去诊断：固定使用 progress 模板（sharpen、abstain_up），保留半径适应、反馈集选优、继承与回滚。",
+    "fixed_radius": "固定半径：保留诊断条件候选模板，提案半径固定 1.0，保留反馈集选优、继承与回滚。",
+    "no_feedback": "组合消融：固定使用 progress 模板与固定半径 1.0，保留反馈集选优、继承与回滚。",
+    "no_rollback": "完整反馈提案，但在两个修改分支中无条件接受较优者，不保留父代。",
+    "random_budget": "一次性从同一全局网格抽取 24 个配置并在反馈集上选最优，与闭环方法反馈评估次数相同。",
+    "grid_feedback": "在反馈集上穷举 9×7×8=504 个网格配置并选最优（更大预算的参照，不属于等预算方法）。"
+  },
+  "ablation_design": {
+    "full": "diagnosis + adaptive radius + rollback",
+    "no_diagnosis": "progress template + adaptive radius + rollback",
+    "fixed_radius": "diagnosis + fixed radius 1.0 + rollback",
+    "no_feedback": "progress template + fixed radius 1.0 + rollback",
+    "no_rollback": "diagnosis + adaptive radius, unconditional accept"
+  },
+  "budget_interpretation": "等预算对照的反馈集 harness 评估次数均为 24：feedback、random_search、no_diagnosis、fixed_radius、no_feedback 为 8 轮×3 候选；random_budget 为一次性 24 个随机配置。no_rollback 每轮只评估两个修改分支，共 16 次。grid_feedback 评估 504 个配置，仅作参照。测试集只在每个种子的全部搜索结束后统一评估。",
+  "results_per_seed": [
+    {
+      "seed": 11,
+      "method": "initial",
+      "test_loss": 0.7904352047622248,
+      "test_coverage": 1.0,
+      "test_selective_accuracy": 0.8974358974358975,
+      "test_mean_confidence": 0.5429208472686734,
+      "feedback_loss": 0.8396256842483035,
+      "feedback_coverage": 1.0,
+      "feedback_evaluations": 0,
+      "accepted_rounds": 0,
+      "final_config": {
+        "gamma": 0.0,
+        "rho": 0.0,
+        "tau": 0.0
+      },
+      "state_sha256": "2fbbd8314fecb8b03fee14012ae572fb1acd70cd53623c460db8dc23f155a729"
+    },
+    {
+      "seed": 11,
+      "method": "feedback",
+      "test_loss": 0.356973754057241,
+      "test_coverage": 0.7770345596432553,
+      "test_selective_accuracy": 0.9540889526542324,
+      "test_mean_confidence": 0.9084510311236751,
+      "feedback_loss": 0.3968892243749885,
+      "feedback_coverage": 0.7716666666666666,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 8,
+      "final_config": {
+        "gamma": 5.7098324000000025,
+        "rho": 0.0,
+        "tau": 0.6808065000000003
+      },
+      "state_sha256": "7974b97ad54967bfce5631b396c8e8deb1ff03fc868523768c0a1c61ce018398"
+    },
+    {
+      "seed": 11,
+      "method": "random_search",
+      "test_loss": 0.35169116056974153,
+      "test_coverage": 0.6298773690078038,
+      "test_selective_accuracy": 0.9964601769911504,
+      "test_mean_confidence": 0.8684272186706238,
+      "feedback_loss": 0.36121937206195354,
+      "feedback_coverage": 0.615,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 4,
+      "final_config": {
+        "gamma": 3.0,
+        "rho": 0.1,
+        "tau": 0.7
+      },
+      "state_sha256": "dbb7693c94ee59df6fb116d6fe6e7d660e2a6d3ea907fdb208785967659fb42a"
+    },
+    {
+      "seed": 11,
+      "method": "no_diagnosis",
+      "test_loss": 0.356973754057241,
+      "test_coverage": 0.7770345596432553,
+      "test_selective_accuracy": 0.9540889526542324,
+      "test_mean_confidence": 0.9084510311236751,
+      "feedback_loss": 0.3968892243749885,
+      "feedback_coverage": 0.7716666666666666,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 8,
+      "final_config": {
+        "gamma": 5.7098324000000025,
+        "rho": 0.0,
+        "tau": 0.6808065000000003
+      },
+      "state_sha256": "7974b97ad54967bfce5631b396c8e8deb1ff03fc868523768c0a1c61ce018398"
+    },
+    {
+      "seed": 11,
+      "method": "fixed_radius",
+      "test_loss": 0.41192155240143563,
+      "test_coverage": 1.0,
+      "test_selective_accuracy": 0.887402452619844,
+      "test_mean_confidence": 0.8286854773397054,
+      "feedback_loss": 0.4737752098346658,
+      "feedback_coverage": 0.9983333333333333,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 8,
+      "final_config": {
+        "gamma": 5.6,
+        "rho": 0.0,
+        "tau": 0.3
+      },
+      "state_sha256": "c894b74d7136f95d0e0d5e646f3c311d323f1a0b36fd9bff1c50982d0ceee39d"
+    },
+    {
+      "seed": 11,
+      "method": "no_feedback",
+      "test_loss": 0.41192155240143563,
+      "test_coverage": 1.0,
+      "test_selective_accuracy": 0.887402452619844,
+      "test_mean_confidence": 0.8286854773397054,
+      "feedback_loss": 0.4737752098346658,
+      "feedback_coverage": 0.9983333333333333,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 8,
+      "final_config": {
+        "gamma": 5.6,
+        "rho": 0.0,
+        "tau": 0.3
+      },
+      "state_sha256": "c894b74d7136f95d0e0d5e646f3c311d323f1a0b36fd9bff1c50982d0ceee39d"
+    },
+    {
+      "seed": 11,
+      "method": "no_rollback",
+      "test_loss": 0.356973754057241,
+      "test_coverage": 0.7770345596432553,
+      "test_selective_accuracy": 0.9540889526542324,
+      "test_mean_confidence": 0.9084510311236751,
+      "feedback_loss": 0.3968892243749885,
+      "feedback_coverage": 0.7716666666666666,
+      "feedback_evaluations": 16,
+      "accepted_rounds": 8,
+      "final_config": {
+        "gamma": 5.7098324000000025,
+        "rho": 0.0,
+        "tau": 0.6808065000000003
+      },
+      "state_sha256": "7974b97ad54967bfce5631b396c8e8deb1ff03fc868523768c0a1c61ce018398"
+    },
+    {
+      "seed": 11,
+      "method": "random_budget",
+      "test_loss": 0.35381161324419397,
+      "test_coverage": 0.6131549609810479,
+      "test_selective_accuracy": 0.990909090909091,
+      "test_mean_confidence": 0.9330370120467226,
+      "feedback_loss": 0.3374597359981493,
+      "feedback_coverage": 0.595,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 0,
+      "final_config": {
+        "gamma": 5.0,
+        "rho": 0.3,
+        "tau": 0.8
+      },
+      "state_sha256": "9bca3a8358284c3b7c267c7a3638ce75c577ff7e6e0dd27e47dfa439e455c532"
+    },
+    {
+      "seed": 11,
+      "method": "grid_feedback",
+      "test_loss": 0.35381161324419397,
+      "test_coverage": 0.6131549609810479,
+      "test_selective_accuracy": 0.990909090909091,
+      "test_mean_confidence": 0.9330370120467226,
+      "feedback_loss": 0.3374597359981493,
+      "feedback_coverage": 0.595,
+      "feedback_evaluations": 504,
+      "accepted_rounds": 0,
+      "final_config": {
+        "gamma": 5.0,
+        "rho": 0.2,
+        "tau": 0.8
+      },
+      "state_sha256": "42233d04054c3075b851fe56f5d710789402564fe879bf62d767f2c314bcafb7"
+    },
+    {
+      "seed": 22,
+      "method": "initial",
+      "test_loss": 0.7690696806647428,
+      "test_coverage": 1.0,
+      "test_selective_accuracy": 0.8985507246376812,
+      "test_mean_confidence": 0.5352763178850135,
+      "feedback_loss": 0.8628385354647893,
+      "feedback_coverage": 1.0,
+      "feedback_evaluations": 0,
+      "accepted_rounds": 0,
+      "final_config": {
+        "gamma": 0.0,
+        "rho": 0.0,
+        "tau": 0.0
+      },
+      "state_sha256": "2fbbd8314fecb8b03fee14012ae572fb1acd70cd53623c460db8dc23f155a729"
+    },
+    {
+      "seed": 22,
+      "method": "feedback",
+      "test_loss": 0.3374258618546275,
+      "test_coverage": 0.7369007803790413,
+      "test_selective_accuracy": 0.983358547655068,
+      "test_mean_confidence": 0.8734580719602537,
+      "feedback_loss": 0.3251430788967351,
+      "feedback_coverage": 0.7233333333333334,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 7,
+      "final_config": {
+        "gamma": 3.7602840000000013,
+        "rho": 0.06039412500000003,
+        "tau": 0.663
+      },
+      "state_sha256": "59bc1bd7e34e0fe6c86025b2237ce01c268c0a6c1af8be38a72e892c9f6fec72"
+    },
+    {
+      "seed": 22,
+      "method": "random_search",
+      "test_loss": 0.3394530312691204,
+      "test_coverage": 0.7045707915273133,
+      "test_selective_accuracy": 0.9857594936708861,
+      "test_mean_confidence": 0.8897347559331459,
+      "feedback_loss": 0.326183000266891,
+      "feedback_coverage": 0.69,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 3,
+      "final_config": {
+        "gamma": 4.0,
+        "rho": 0.0,
+        "tau": 0.7
+      },
+      "state_sha256": "06fb31f93313bba5d6ee8c9b0dfdd13235a1afdc0b9ddcb8bde8fb12f339335a"
+    },
+    {
+      "seed": 22,
+      "method": "no_diagnosis",
+      "test_loss": 0.33343395282138966,
+      "test_coverage": 0.750278706800446,
+      "test_selective_accuracy": 0.974739970282318,
+      "test_mean_confidence": 0.8793508641929494,
+      "feedback_loss": 0.31435597810867405,
+      "feedback_coverage": 0.74,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 7,
+      "final_config": {
+        "gamma": 4.082386000000001,
+        "rho": 0.0,
+        "tau": 0.663
+      },
+      "state_sha256": "041bae0561ed8b4b90f8e7abea85f3859a27a3df87cec8317d072fc51d4fcda2"
+    },
+    {
+      "seed": 22,
+      "method": "fixed_radius",
+      "test_loss": 0.3359704376570952,
+      "test_coverage": 0.7569676700111483,
+      "test_selective_accuracy": 0.9896907216494846,
+      "test_mean_confidence": 0.8220324191969565,
+      "feedback_loss": 0.3394021871528017,
+      "feedback_coverage": 0.755,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 7,
+      "final_config": {
+        "gamma": 2.4000000000000004,
+        "rho": 0.3,
+        "tau": 0.6
+      },
+      "state_sha256": "33075d0ee4dd39c874d7b70ea5084bc40c5ccbde7e22a26f3fea6139be323bc5"
+    },
+    {
+      "seed": 22,
+      "method": "no_feedback",
+      "test_loss": 0.3425051223045581,
+      "test_coverage": 0.7491638795986622,
+      "test_selective_accuracy": 0.9910714285714286,
+      "test_mean_confidence": 0.8179229880497478,
+      "feedback_loss": 0.34596092176242055,
+      "feedback_coverage": 0.75,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 5,
+      "final_config": {
+        "gamma": 2.4000000000000004,
+        "rho": 0.0,
+        "tau": 0.6
+      },
+      "state_sha256": "266a9cbc740e636933e100d6a0f3ff7768bd3872d68316a771608bea4b9c8a9d"
+    },
+    {
+      "seed": 22,
+      "method": "no_rollback",
+      "test_loss": 0.36803693668425774,
+      "test_coverage": 0.6075808249721293,
+      "test_selective_accuracy": 0.9871559633027523,
+      "test_mean_confidence": 0.9248160500852791,
+      "feedback_loss": 0.3448213453707698,
+      "feedback_coverage": 0.5933333333333334,
+      "feedback_evaluations": 16,
+      "accepted_rounds": 8,
+      "final_config": {
+        "gamma": 4.4044880000000015,
+        "rho": 0.12078825000000006,
+        "tau": 0.7837882500000001
+      },
+      "state_sha256": "1d5e76d2aaad179a669e78b096ff4076fa4b33476ad48909fc52d87b1c1f7bf8"
+    },
+    {
+      "seed": 22,
+      "method": "random_budget",
+      "test_loss": 0.3394530312691204,
+      "test_coverage": 0.7045707915273133,
+      "test_selective_accuracy": 0.9857594936708861,
+      "test_mean_confidence": 0.8897347559331459,
+      "feedback_loss": 0.326183000266891,
+      "feedback_coverage": 0.69,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 0,
+      "final_config": {
+        "gamma": 4.0,
+        "rho": 0.0,
+        "tau": 0.7
+      },
+      "state_sha256": "06fb31f93313bba5d6ee8c9b0dfdd13235a1afdc0b9ddcb8bde8fb12f339335a"
+    },
+    {
+      "seed": 22,
+      "method": "grid_feedback",
+      "test_loss": 0.3241730443684358,
+      "test_coverage": 0.7391304347826086,
+      "test_selective_accuracy": 0.9728506787330317,
+      "test_mean_confidence": 0.9064247625284325,
+      "feedback_loss": 0.3120729196422311,
+      "feedback_coverage": 0.7233333333333334,
+      "feedback_evaluations": 504,
+      "accepted_rounds": 0,
+      "final_config": {
+        "gamma": 5.0,
+        "rho": 0.3,
+        "tau": 0.7
+      },
+      "state_sha256": "a06a83ca8c7070afd3554edb0cdb0dd4b2366d3cb7557335944ca6526a71cc17"
+    },
+    {
+      "seed": 33,
+      "method": "initial",
+      "test_loss": 0.7924594469123085,
+      "test_coverage": 1.0,
+      "test_selective_accuracy": 0.8851727982162765,
+      "test_mean_confidence": 0.52269469660774,
+      "feedback_loss": 0.8865460179404098,
+      "feedback_coverage": 1.0,
+      "feedback_evaluations": 0,
+      "accepted_rounds": 0,
+      "final_config": {
+        "gamma": 0.0,
+        "rho": 0.0,
+        "tau": 0.0
+      },
+      "state_sha256": "2fbbd8314fecb8b03fee14012ae572fb1acd70cd53623c460db8dc23f155a729"
+    },
+    {
+      "seed": 33,
+      "method": "feedback",
+      "test_loss": 0.347032237572641,
+      "test_coverage": 0.7090301003344481,
+      "test_selective_accuracy": 0.9984276729559748,
+      "test_mean_confidence": 0.8259655923740016,
+      "feedback_loss": 0.36115400272932247,
+      "feedback_coverage": 0.6716666666666666,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 5,
+      "final_config": {
+        "gamma": 2.325620000000001,
+        "rho": 0.0,
+        "tau": 0.63
+      },
+      "state_sha256": "bc15397196591abcfc7eb08fff15f4925b8a43bfafdcec29ba02759de53b5cf9"
+    },
+    {
+      "seed": 33,
+      "method": "random_search",
+      "test_loss": 0.3993373024078852,
+      "test_coverage": 0.4537346711259755,
+      "test_selective_accuracy": 0.9975429975429976,
+      "test_mean_confidence": 0.969846633959941,
+      "feedback_loss": 0.3970321232257513,
+      "feedback_coverage": 0.4583333333333333,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 2,
+      "final_config": {
+        "gamma": 5.0,
+        "rho": 0.0,
+        "tau": 0.9
+      },
+      "state_sha256": "c0ee28daed6889daa317a145bac042f7ebe5c169166a70630f33a777b401ad43"
+    },
+    {
+      "seed": 33,
+      "method": "no_diagnosis",
+      "test_loss": 0.347032237572641,
+      "test_coverage": 0.7090301003344481,
+      "test_selective_accuracy": 0.9984276729559748,
+      "test_mean_confidence": 0.8259655923740016,
+      "feedback_loss": 0.36115400272932247,
+      "feedback_coverage": 0.6716666666666666,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 5,
+      "final_config": {
+        "gamma": 2.325620000000001,
+        "rho": 0.0,
+        "tau": 0.63
+      },
+      "state_sha256": "bc15397196591abcfc7eb08fff15f4925b8a43bfafdcec29ba02759de53b5cf9"
+    },
+    {
+      "seed": 33,
+      "method": "fixed_radius",
+      "test_loss": 0.3849086841996534,
+      "test_coverage": 0.7034559643255296,
+      "test_selective_accuracy": 0.9968304278922345,
+      "test_mean_confidence": 0.7865741503929536,
+      "feedback_loss": 0.39561435405937745,
+      "feedback_coverage": 0.6666666666666666,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 4,
+      "final_config": {
+        "gamma": 1.6,
+        "rho": 0.0,
+        "tau": 0.6
+      },
+      "state_sha256": "14f59573910e9a1ccb79a31a41c339780f96e9faf987e4533c53905f4b1e5619"
+    },
+    {
+      "seed": 33,
+      "method": "no_feedback",
+      "test_loss": 0.3849086841996534,
+      "test_coverage": 0.7034559643255296,
+      "test_selective_accuracy": 0.9968304278922345,
+      "test_mean_confidence": 0.7865741503929536,
+      "feedback_loss": 0.39561435405937745,
+      "feedback_coverage": 0.6666666666666666,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 4,
+      "final_config": {
+        "gamma": 1.6,
+        "rho": 0.0,
+        "tau": 0.6
+      },
+      "state_sha256": "14f59573910e9a1ccb79a31a41c339780f96e9faf987e4533c53905f4b1e5619"
+    },
+    {
+      "seed": 33,
+      "method": "no_rollback",
+      "test_loss": 0.34378697808445025,
+      "test_coverage": 0.7848383500557413,
+      "test_selective_accuracy": 0.9829545454545454,
+      "test_mean_confidence": 0.842587907925397,
+      "feedback_loss": 0.3747117470358486,
+      "feedback_coverage": 0.755,
+      "feedback_evaluations": 16,
+      "accepted_rounds": 8,
+      "final_config": {
+        "gamma": 3.204080000000001,
+        "rho": 0.10980750000000004,
+        "tau": 0.61901925
+      },
+      "state_sha256": "0172f22e8781e35048a48e0883b1cf4763d11fb84b8018ca2ca01228caa1eeef"
+    },
+    {
+      "seed": 33,
+      "method": "random_budget",
+      "test_loss": 0.3394306442862367,
+      "test_coverage": 0.6555183946488294,
+      "test_selective_accuracy": 0.9965986394557823,
+      "test_mean_confidence": 0.8703292268611564,
+      "feedback_loss": 0.35507303765854276,
+      "feedback_coverage": 0.6166666666666667,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 0,
+      "final_config": {
+        "gamma": 3.0,
+        "rho": 0.1,
+        "tau": 0.7
+      },
+      "state_sha256": "dbb7693c94ee59df6fb116d6fe6e7d660e2a6d3ea907fdb208785967659fb42a"
+    },
+    {
+      "seed": 33,
+      "method": "grid_feedback",
+      "test_loss": 0.36014381164815623,
+      "test_coverage": 0.6599777034559643,
+      "test_selective_accuracy": 0.9966216216216216,
+      "test_mean_confidence": 0.8749407623797683,
+      "feedback_loss": 0.3501731897855645,
+      "feedback_coverage": 0.6183333333333333,
+      "feedback_evaluations": 504,
+      "accepted_rounds": 0,
+      "final_config": {
+        "gamma": 3.0,
+        "rho": 0.3,
+        "tau": 0.7
+      },
+      "state_sha256": "af47c4f38b6ba345a89f7c505f0d50725b1f352e94aff769844fad9dd612bc14"
+    },
+    {
+      "seed": 44,
+      "method": "initial",
+      "test_loss": 0.7926797962254378,
+      "test_coverage": 1.0,
+      "test_selective_accuracy": 0.9119286510590858,
+      "test_mean_confidence": 0.5359133620003185,
+      "feedback_loss": 0.7788010769595214,
+      "feedback_coverage": 1.0,
+      "feedback_evaluations": 0,
+      "accepted_rounds": 0,
+      "final_config": {
+        "gamma": 0.0,
+        "rho": 0.0,
+        "tau": 0.0
+      },
+      "state_sha256": "2fbbd8314fecb8b03fee14012ae572fb1acd70cd53623c460db8dc23f155a729"
+    },
+    {
+      "seed": 44,
+      "method": "feedback",
+      "test_loss": 0.3214501547933601,
+      "test_coverage": 0.7670011148272018,
+      "test_selective_accuracy": 0.9651162790697675,
+      "test_mean_confidence": 0.8980702797415918,
+      "feedback_loss": 0.35748084365738686,
+      "feedback_coverage": 0.7783333333333333,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 8,
+      "final_config": {
+        "gamma": 5.7098324000000025,
+        "rho": 0.0,
+        "tau": 0.6808065000000003
+      },
+      "state_sha256": "7974b97ad54967bfce5631b396c8e8deb1ff03fc868523768c0a1c61ce018398"
+    },
+    {
+      "seed": 44,
+      "method": "random_search",
+      "test_loss": 0.3105381975288214,
+      "test_coverage": 0.7212931995540691,
+      "test_selective_accuracy": 0.98145285935085,
+      "test_mean_confidence": 0.8974838315395828,
+      "feedback_loss": 0.320616472610415,
+      "feedback_coverage": 0.7516666666666667,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 3,
+      "final_config": {
+        "gamma": 5.0,
+        "rho": 0.1,
+        "tau": 0.7
+      },
+      "state_sha256": "11b4dd657a5348498936e67bba8df4364a4ed83262afb596dbe287f1366f6f01"
+    },
+    {
+      "seed": 44,
+      "method": "no_diagnosis",
+      "test_loss": 0.3214501547933601,
+      "test_coverage": 0.7670011148272018,
+      "test_selective_accuracy": 0.9651162790697675,
+      "test_mean_confidence": 0.8980702797415918,
+      "feedback_loss": 0.35748084365738686,
+      "feedback_coverage": 0.7783333333333333,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 8,
+      "final_config": {
+        "gamma": 5.7098324000000025,
+        "rho": 0.0,
+        "tau": 0.6808065000000003
+      },
+      "state_sha256": "7974b97ad54967bfce5631b396c8e8deb1ff03fc868523768c0a1c61ce018398"
+    },
+    {
+      "seed": 44,
+      "method": "fixed_radius",
+      "test_loss": 0.45007006456997106,
+      "test_coverage": 1.0,
+      "test_selective_accuracy": 0.8885172798216276,
+      "test_mean_confidence": 0.8166022497910185,
+      "feedback_loss": 0.3856597092618785,
+      "feedback_coverage": 0.9983333333333333,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 8,
+      "final_config": {
+        "gamma": 5.6,
+        "rho": 0.0,
+        "tau": 0.3
+      },
+      "state_sha256": "c894b74d7136f95d0e0d5e646f3c311d323f1a0b36fd9bff1c50982d0ceee39d"
+    },
+    {
+      "seed": 44,
+      "method": "no_feedback",
+      "test_loss": 0.45007006456997106,
+      "test_coverage": 1.0,
+      "test_selective_accuracy": 0.8885172798216276,
+      "test_mean_confidence": 0.8166022497910185,
+      "feedback_loss": 0.3856597092618785,
+      "feedback_coverage": 0.9983333333333333,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 8,
+      "final_config": {
+        "gamma": 5.6,
+        "rho": 0.0,
+        "tau": 0.3
+      },
+      "state_sha256": "c894b74d7136f95d0e0d5e646f3c311d323f1a0b36fd9bff1c50982d0ceee39d"
+    },
+    {
+      "seed": 44,
+      "method": "no_rollback",
+      "test_loss": 0.3214501547933601,
+      "test_coverage": 0.7670011148272018,
+      "test_selective_accuracy": 0.9651162790697675,
+      "test_mean_confidence": 0.8980702797415918,
+      "feedback_loss": 0.35748084365738686,
+      "feedback_coverage": 0.7783333333333333,
+      "feedback_evaluations": 16,
+      "accepted_rounds": 8,
+      "final_config": {
+        "gamma": 5.7098324000000025,
+        "rho": 0.0,
+        "tau": 0.6808065000000003
+      },
+      "state_sha256": "7974b97ad54967bfce5631b396c8e8deb1ff03fc868523768c0a1c61ce018398"
+    },
+    {
+      "seed": 44,
+      "method": "random_budget",
+      "test_loss": 0.33451119789109884,
+      "test_coverage": 0.7212931995540691,
+      "test_selective_accuracy": 0.98145285935085,
+      "test_mean_confidence": 0.8978509632076722,
+      "feedback_loss": 0.3203934458744182,
+      "feedback_coverage": 0.7516666666666667,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 0,
+      "final_config": {
+        "gamma": 5.0,
+        "rho": 0.3,
+        "tau": 0.7
+      },
+      "state_sha256": "a06a83ca8c7070afd3554edb0cdb0dd4b2366d3cb7557335944ca6526a71cc17"
+    },
+    {
+      "seed": 44,
+      "method": "grid_feedback",
+      "test_loss": 0.41993623357080134,
+      "test_coverage": 0.7246376811594203,
+      "test_selective_accuracy": 0.9769230769230769,
+      "test_mean_confidence": 0.8994126134366482,
+      "feedback_loss": 0.31993311697306037,
+      "feedback_coverage": 0.7533333333333333,
+      "feedback_evaluations": 504,
+      "accepted_rounds": 0,
+      "final_config": {
+        "gamma": 5.0,
+        "rho": 0.4,
+        "tau": 0.7
+      },
+      "state_sha256": "f6e6525b9b919101dd25ddf149214295da742916dfc97cb0849a42237a2fdfe4"
+    },
+    {
+      "seed": 55,
+      "method": "initial",
+      "test_loss": 0.8371865899513231,
+      "test_coverage": 1.0,
+      "test_selective_accuracy": 0.8818283166109253,
+      "test_mean_confidence": 0.5367096671444497,
+      "feedback_loss": 0.8315522474245195,
+      "feedback_coverage": 1.0,
+      "feedback_evaluations": 0,
+      "accepted_rounds": 0,
+      "final_config": {
+        "gamma": 0.0,
+        "rho": 0.0,
+        "tau": 0.0
+      },
+      "state_sha256": "2fbbd8314fecb8b03fee14012ae572fb1acd70cd53623c460db8dc23f155a729"
+    },
+    {
+      "seed": 55,
+      "method": "feedback",
+      "test_loss": 0.3113551555982782,
+      "test_coverage": 0.8238573021181717,
+      "test_selective_accuracy": 0.9769959404600812,
+      "test_mean_confidence": 0.8401131402178464,
+      "feedback_loss": 0.32376209952681295,
+      "feedback_coverage": 0.825,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 7,
+      "final_config": {
+        "gamma": 3.618468400000001,
+        "rho": 0.0,
+        "tau": 0.5626500000000001
+      },
+      "state_sha256": "4bf0ff8ba95b48be60baba3995fd07e4bf1fb35a7afe3302b7a038bcf890cfef"
+    },
+    {
+      "seed": 55,
+      "method": "random_search",
+      "test_loss": 0.37054276002772596,
+      "test_coverage": 0.907469342251951,
+      "test_selective_accuracy": 0.9484029484029484,
+      "test_mean_confidence": 0.8229394544971614,
+      "feedback_loss": 0.3279842088873566,
+      "feedback_coverage": 0.9083333333333333,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 3,
+      "final_config": {
+        "gamma": 4.0,
+        "rho": 0.1,
+        "tau": 0.5
+      },
+      "state_sha256": "af941470002ff642f5ae20ae655bc0bfeb7937f01ad2a69b768510c96e056a2d"
+    },
+    {
+      "seed": 55,
+      "method": "no_diagnosis",
+      "test_loss": 0.3113551555982782,
+      "test_coverage": 0.8238573021181717,
+      "test_selective_accuracy": 0.9769959404600812,
+      "test_mean_confidence": 0.8401131402178464,
+      "feedback_loss": 0.32376209952681295,
+      "feedback_coverage": 0.825,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 7,
+      "final_config": {
+        "gamma": 3.618468400000001,
+        "rho": 0.0,
+        "tau": 0.5626500000000001
+      },
+      "state_sha256": "4bf0ff8ba95b48be60baba3995fd07e4bf1fb35a7afe3302b7a038bcf890cfef"
+    },
+    {
+      "seed": 55,
+      "method": "fixed_radius",
+      "test_loss": 0.4710032365340699,
+      "test_coverage": 1.0,
+      "test_selective_accuracy": 0.8795986622073578,
+      "test_mean_confidence": 0.8350886592993195,
+      "feedback_loss": 0.4434428584391628,
+      "feedback_coverage": 1.0,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 8,
+      "final_config": {
+        "gamma": 6.0,
+        "rho": 0.0,
+        "tau": 0.0
+      },
+      "state_sha256": "aa4c13a4eccc4fa602b2bace81bf27cd2eb7a03401d4b5f5c9cb4346b9710371"
+    },
+    {
+      "seed": 55,
+      "method": "no_feedback",
+      "test_loss": 0.4710032365340699,
+      "test_coverage": 1.0,
+      "test_selective_accuracy": 0.8795986622073578,
+      "test_mean_confidence": 0.8350886592993195,
+      "feedback_loss": 0.4434428584391628,
+      "feedback_coverage": 1.0,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 8,
+      "final_config": {
+        "gamma": 6.0,
+        "rho": 0.0,
+        "tau": 0.0
+      },
+      "state_sha256": "aa4c13a4eccc4fa602b2bace81bf27cd2eb7a03401d4b5f5c9cb4346b9710371"
+    },
+    {
+      "seed": 55,
+      "method": "no_rollback",
+      "test_loss": 0.322196602744273,
+      "test_coverage": 0.8338907469342252,
+      "test_selective_accuracy": 0.9719251336898396,
+      "test_mean_confidence": 0.8476200348841677,
+      "feedback_loss": 0.3165088564680825,
+      "feedback_coverage": 0.8316666666666667,
+      "feedback_evaluations": 16,
+      "accepted_rounds": 8,
+      "final_config": {
+        "gamma": 3.974644000000001,
+        "rho": 0.06039412500000003,
+        "tau": 0.5626500000000001
+      },
+      "state_sha256": "bc6e9d3180d79427f09cce43f6f42b6c028a00719ac9aae5932c8171d9447b91"
+    },
+    {
+      "seed": 55,
+      "method": "random_budget",
+      "test_loss": 0.28683848197256046,
+      "test_coverage": 0.7447045707915273,
+      "test_selective_accuracy": 0.9805389221556886,
+      "test_mean_confidence": 0.9024585285263539,
+      "feedback_loss": 0.3143827026035767,
+      "feedback_coverage": 0.69,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 0,
+      "final_config": {
+        "gamma": 5.0,
+        "rho": 0.1,
+        "tau": 0.7
+      },
+      "state_sha256": "11b4dd657a5348498936e67bba8df4364a4ed83262afb596dbe287f1366f6f01"
+    },
+    {
+      "seed": 55,
+      "method": "grid_feedback",
+      "test_loss": 0.3239025832719261,
+      "test_coverage": 0.8383500557413601,
+      "test_selective_accuracy": 0.9561170212765957,
+      "test_mean_confidence": 0.8736629325793666,
+      "feedback_loss": 0.3081109921164425,
+      "feedback_coverage": 0.84,
+      "feedback_evaluations": 504,
+      "accepted_rounds": 0,
+      "final_config": {
+        "gamma": 5.0,
+        "rho": 0.2,
+        "tau": 0.6
+      },
+      "state_sha256": "07be79e713d3019ee1c19a98b134170c5352adb7870d993ecfad68ab0aa13042"
+    },
+    {
+      "seed": 66,
+      "method": "initial",
+      "test_loss": 0.8963568559976939,
+      "test_coverage": 1.0,
+      "test_selective_accuracy": 0.8907469342251951,
+      "test_mean_confidence": 0.5322503583373148,
+      "feedback_loss": 0.7552876376917702,
+      "feedback_coverage": 1.0,
+      "feedback_evaluations": 0,
+      "accepted_rounds": 0,
+      "final_config": {
+        "gamma": 0.0,
+        "rho": 0.0,
+        "tau": 0.0
+      },
+      "state_sha256": "2fbbd8314fecb8b03fee14012ae572fb1acd70cd53623c460db8dc23f155a729"
+    },
+    {
+      "seed": 66,
+      "method": "feedback",
+      "test_loss": 0.42495099972702755,
+      "test_coverage": 0.8405797101449275,
+      "test_selective_accuracy": 0.9708222811671088,
+      "test_mean_confidence": 0.827478608392276,
+      "feedback_loss": 0.32534423814044744,
+      "feedback_coverage": 0.8483333333333334,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 6,
+      "final_config": {
+        "gamma": 2.9098440000000005,
+        "rho": 0.0,
+        "tau": 0.5626500000000001
+      },
+      "state_sha256": "1e823704beb680b27b9da541198edfbc313e438d82d0c3a9b64f860d13304d2f"
+    },
+    {
+      "seed": 66,
+      "method": "random_search",
+      "test_loss": 0.4048429235930694,
+      "test_coverage": 0.7034559643255296,
+      "test_selective_accuracy": 0.9968304278922345,
+      "test_mean_confidence": 0.7966936075675362,
+      "feedback_loss": 0.3810573004922587,
+      "feedback_coverage": 0.71,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 3,
+      "final_config": {
+        "gamma": 1.5,
+        "rho": 0.05,
+        "tau": 0.6
+      },
+      "state_sha256": "6beceeb29c5ff73d896706391c0dd9ef453ba87bc0065e34a583454f65f9f931"
+    },
+    {
+      "seed": 66,
+      "method": "no_diagnosis",
+      "test_loss": 0.44861239044166934,
+      "test_coverage": 0.855072463768116,
+      "test_selective_accuracy": 0.9647979139504563,
+      "test_mean_confidence": 0.8337787629207444,
+      "feedback_loss": 0.3191758104315662,
+      "feedback_coverage": 0.86,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 7,
+      "final_config": {
+        "gamma": 3.2319460000000007,
+        "rho": 0.0,
+        "tau": 0.5626500000000001
+      },
+      "state_sha256": "a7380ccab6501d6f30702ac61d518aed853ce123a182981bc1d2f3b7fc815c5f"
+    },
+    {
+      "seed": 66,
+      "method": "fixed_radius",
+      "test_loss": 0.4487013792112765,
+      "test_coverage": 0.8249721293199554,
+      "test_selective_accuracy": 0.9581081081081081,
+      "test_mean_confidence": 0.8653325439242929,
+      "feedback_loss": 0.3654798190430737,
+      "feedback_coverage": 0.8416666666666667,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 7,
+      "final_config": {
+        "gamma": 4.0,
+        "rho": 0.0,
+        "tau": 0.6
+      },
+      "state_sha256": "462f8f2e7fd5ce4ed07cd80efe4627dd934efab69704e88a03d3d976c6275a20"
+    },
+    {
+      "seed": 66,
+      "method": "no_feedback",
+      "test_loss": 0.4487013792112765,
+      "test_coverage": 0.8249721293199554,
+      "test_selective_accuracy": 0.9581081081081081,
+      "test_mean_confidence": 0.8653325439242929,
+      "feedback_loss": 0.3654798190430737,
+      "feedback_coverage": 0.8416666666666667,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 7,
+      "final_config": {
+        "gamma": 4.0,
+        "rho": 0.0,
+        "tau": 0.6
+      },
+      "state_sha256": "462f8f2e7fd5ce4ed07cd80efe4627dd934efab69704e88a03d3d976c6275a20"
+    },
+    {
+      "seed": 66,
+      "method": "no_rollback",
+      "test_loss": 0.3923117525347335,
+      "test_coverage": 0.7413600891861761,
+      "test_selective_accuracy": 0.9774436090225563,
+      "test_mean_confidence": 0.8809587752213459,
+      "feedback_loss": 0.3291160450307903,
+      "feedback_coverage": 0.7333333333333333,
+      "feedback_evaluations": 16,
+      "accepted_rounds": 8,
+      "final_config": {
+        "gamma": 3.652542000000001,
+        "rho": 0.0,
+        "tau": 0.6724575000000002
+      },
+      "state_sha256": "c04063b0e80fc5f0e0b90f992fbcc6baec394359194d5f6396b5ba590653853d"
+    },
+    {
+      "seed": 66,
+      "method": "random_budget",
+      "test_loss": 0.42395982710882074,
+      "test_coverage": 0.6098104793756968,
+      "test_selective_accuracy": 0.9780621572212066,
+      "test_mean_confidence": 0.9460910877203935,
+      "feedback_loss": 0.3554486401203264,
+      "feedback_coverage": 0.6216666666666667,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 0,
+      "final_config": {
+        "gamma": 5.0,
+        "rho": 0.05,
+        "tau": 0.8
+      },
+      "state_sha256": "c5c2c1170f632567350bf616d9297bbf3b02d506444a5ddb5d09f65fc9345cf7"
+    },
+    {
+      "seed": 66,
+      "method": "grid_feedback",
+      "test_loss": 0.39545833788636126,
+      "test_coverage": 0.7993311036789298,
+      "test_selective_accuracy": 0.9762900976290098,
+      "test_mean_confidence": 0.8435906425038062,
+      "feedback_loss": 0.3229760371483058,
+      "feedback_coverage": 0.8,
+      "feedback_evaluations": 504,
+      "accepted_rounds": 0,
+      "final_config": {
+        "gamma": 3.0,
+        "rho": 0.0,
+        "tau": 0.6
+      },
+      "state_sha256": "1ffa17dc49cf7f44ec5faa2b866487b1bb385edecf4c46faa6adcc6e4d8c279d"
+    },
+    {
+      "seed": 77,
+      "method": "initial",
+      "test_loss": 0.8343342428606597,
+      "test_coverage": 1.0,
+      "test_selective_accuracy": 0.8985507246376812,
+      "test_mean_confidence": 0.5304984870202261,
+      "feedback_loss": 0.8062250434682703,
+      "feedback_coverage": 1.0,
+      "feedback_evaluations": 0,
+      "accepted_rounds": 0,
+      "final_config": {
+        "gamma": 0.0,
+        "rho": 0.0,
+        "tau": 0.0
+      },
+      "state_sha256": "2fbbd8314fecb8b03fee14012ae572fb1acd70cd53623c460db8dc23f155a729"
+    },
+    {
+      "seed": 77,
+      "method": "feedback",
+      "test_loss": 0.34037078182377284,
+      "test_coverage": 0.7926421404682275,
+      "test_selective_accuracy": 0.9760900140646976,
+      "test_mean_confidence": 0.8782242439679492,
+      "feedback_loss": 0.36978798227762594,
+      "feedback_coverage": 0.7966666666666666,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 7,
+      "final_config": {
+        "gamma": 5.107688000000001,
+        "rho": 0.0,
+        "tau": 0.6408765000000002
+      },
+      "state_sha256": "2f9759165a0d59645ac42dd28b0d8448a285a73a0974490ee3946ff96c9b6bfc"
+    },
+    {
+      "seed": 77,
+      "method": "random_search",
+      "test_loss": 0.34934234723542695,
+      "test_coverage": 0.717948717948718,
+      "test_selective_accuracy": 0.9875776397515528,
+      "test_mean_confidence": 0.8981080227154417,
+      "feedback_loss": 0.3529709706251156,
+      "feedback_coverage": 0.7133333333333334,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 2,
+      "final_config": {
+        "gamma": 5.0,
+        "rho": 0.3,
+        "tau": 0.7
+      },
+      "state_sha256": "a06a83ca8c7070afd3554edb0cdb0dd4b2366d3cb7557335944ca6526a71cc17"
+    },
+    {
+      "seed": 77,
+      "method": "no_diagnosis",
+      "test_loss": 0.34037078182377284,
+      "test_coverage": 0.7926421404682275,
+      "test_selective_accuracy": 0.9760900140646976,
+      "test_mean_confidence": 0.8782242439679492,
+      "feedback_loss": 0.36978798227762594,
+      "feedback_coverage": 0.7966666666666666,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 7,
+      "final_config": {
+        "gamma": 5.107688000000001,
+        "rho": 0.0,
+        "tau": 0.6408765000000002
+      },
+      "state_sha256": "2f9759165a0d59645ac42dd28b0d8448a285a73a0974490ee3946ff96c9b6bfc"
+    },
+    {
+      "seed": 77,
+      "method": "fixed_radius",
+      "test_loss": 0.4388609695874209,
+      "test_coverage": 1.0,
+      "test_selective_accuracy": 0.8996655518394648,
+      "test_mean_confidence": 0.8149555274223061,
+      "feedback_loss": 0.4559479293985655,
+      "feedback_coverage": 1.0,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 7,
+      "final_config": {
+        "gamma": 5.6,
+        "rho": 0.0,
+        "tau": 0.0
+      },
+      "state_sha256": "6e74b868059551894e2c06bbc52fcb8c3d4bb37c850b9ca82c3497e41212e72f"
+    },
+    {
+      "seed": 77,
+      "method": "no_feedback",
+      "test_loss": 0.4388609695874209,
+      "test_coverage": 1.0,
+      "test_selective_accuracy": 0.8996655518394648,
+      "test_mean_confidence": 0.8149555274223061,
+      "feedback_loss": 0.4559479293985655,
+      "feedback_coverage": 1.0,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 7,
+      "final_config": {
+        "gamma": 5.6,
+        "rho": 0.0,
+        "tau": 0.0
+      },
+      "state_sha256": "6e74b868059551894e2c06bbc52fcb8c3d4bb37c850b9ca82c3497e41212e72f"
+    },
+    {
+      "seed": 77,
+      "method": "no_rollback",
+      "test_loss": 0.3384953554340457,
+      "test_coverage": 0.810479375696767,
+      "test_selective_accuracy": 0.9697386519944979,
+      "test_mean_confidence": 0.8875826900641569,
+      "feedback_loss": 0.4117141947710393,
+      "feedback_coverage": 0.8116666666666666,
+      "feedback_evaluations": 16,
+      "accepted_rounds": 8,
+      "final_config": {
+        "gamma": 5.816312400000002,
+        "rho": 0.0,
+        "tau": 0.6408765000000002
+      },
+      "state_sha256": "49186e9eb89a642c949d53b45f59380cb05920cba9e04f905f77b5b2293cfb76"
+    },
+    {
+      "seed": 77,
+      "method": "random_budget",
+      "test_loss": 0.31827175986391826,
+      "test_coverage": 0.6833890746934225,
+      "test_selective_accuracy": 0.9934747145187602,
+      "test_mean_confidence": 0.8823418917464662,
+      "feedback_loss": 0.3260166962335821,
+      "feedback_coverage": 0.675,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 0,
+      "final_config": {
+        "gamma": 4.0,
+        "rho": 0.0,
+        "tau": 0.7
+      },
+      "state_sha256": "06fb31f93313bba5d6ee8c9b0dfdd13235a1afdc0b9ddcb8bde8fb12f339335a"
+    },
+    {
+      "seed": 77,
+      "method": "grid_feedback",
+      "test_loss": 0.370126735330362,
+      "test_coverage": 0.6867335562987736,
+      "test_selective_accuracy": 0.9918831168831169,
+      "test_mean_confidence": 0.8858847544230483,
+      "feedback_loss": 0.3209766884681224,
+      "feedback_coverage": 0.68,
+      "feedback_evaluations": 504,
+      "accepted_rounds": 0,
+      "final_config": {
+        "gamma": 4.0,
+        "rho": 0.4,
+        "tau": 0.7
+      },
+      "state_sha256": "a5d5a6c8a335d40ac280e37beb502649a27c24c8b0440c75915c8929a400fbaa"
+    },
+    {
+      "seed": 88,
+      "method": "initial",
+      "test_loss": 0.8149090785944921,
+      "test_coverage": 1.0,
+      "test_selective_accuracy": 0.8851727982162765,
+      "test_mean_confidence": 0.5287466157031374,
+      "feedback_loss": 0.8778398495802312,
+      "feedback_coverage": 1.0,
+      "feedback_evaluations": 0,
+      "accepted_rounds": 0,
+      "final_config": {
+        "gamma": 0.0,
+        "rho": 0.0,
+        "tau": 0.0
+      },
+      "state_sha256": "2fbbd8314fecb8b03fee14012ae572fb1acd70cd53623c460db8dc23f155a729"
+    },
+    {
+      "seed": 88,
+      "method": "feedback",
+      "test_loss": 0.328094399552327,
+      "test_coverage": 0.7279821627647715,
+      "test_selective_accuracy": 0.9862174578866769,
+      "test_mean_confidence": 0.8890162573685869,
+      "feedback_loss": 0.33040904827121814,
+      "feedback_coverage": 0.76,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 7,
+      "final_config": {
+        "gamma": 4.324488000000001,
+        "rho": 0.13286707500000008,
+        "tau": 0.6930000000000001
+      },
+      "state_sha256": "f872a4867f4c3b641182a08bfbe8ee0bd6b7dd3e48cac373ab132306c1b9fc85"
+    },
+    {
+      "seed": 88,
+      "method": "random_search",
+      "test_loss": 0.41032347735717617,
+      "test_coverage": 0.5942028985507246,
+      "test_selective_accuracy": 0.9962476547842402,
+      "test_mean_confidence": 0.8542747224374313,
+      "feedback_loss": 0.3544003125247331,
+      "feedback_coverage": 0.6316666666666667,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 2,
+      "final_config": {
+        "gamma": 2.5,
+        "rho": 0.1,
+        "tau": 0.7
+      },
+      "state_sha256": "b1162e4dbc2f1fb53fbe98ef56a324df1b1937ec4f20f51549d66223e6170d2b"
+    },
+    {
+      "seed": 88,
+      "method": "no_diagnosis",
+      "test_loss": 0.32811290138193167,
+      "test_coverage": 0.7279821627647715,
+      "test_selective_accuracy": 0.9862174578866769,
+      "test_mean_confidence": 0.8889934621853601,
+      "feedback_loss": 0.3304310715672642,
+      "feedback_coverage": 0.76,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 6,
+      "final_config": {
+        "gamma": 4.324488000000001,
+        "rho": 0.0,
+        "tau": 0.6930000000000001
+      },
+      "state_sha256": "c64a9f68e6d1c281eda73b5b137f91da96de858f72e5815bd43ceb189f6ca3d2"
+    },
+    {
+      "seed": 88,
+      "method": "fixed_radius",
+      "test_loss": 0.3288327998291728,
+      "test_coverage": 0.8316610925306578,
+      "test_selective_accuracy": 0.9584450402144772,
+      "test_mean_confidence": 0.8714426288946572,
+      "feedback_loss": 0.4095956082584771,
+      "feedback_coverage": 0.88,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 8,
+      "final_config": {
+        "gamma": 4.8,
+        "rho": 0.0,
+        "tau": 0.6
+      },
+      "state_sha256": "079f11b4f0ee0d04b968bad9f79b49ec3ea8f18b1163b17435f1509b2ae27fbc"
+    },
+    {
+      "seed": 88,
+      "method": "no_feedback",
+      "test_loss": 0.3288327998291728,
+      "test_coverage": 0.8316610925306578,
+      "test_selective_accuracy": 0.9584450402144772,
+      "test_mean_confidence": 0.8714426288946572,
+      "feedback_loss": 0.4095956082584771,
+      "feedback_coverage": 0.88,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 8,
+      "final_config": {
+        "gamma": 4.8,
+        "rho": 0.0,
+        "tau": 0.6
+      },
+      "state_sha256": "079f11b4f0ee0d04b968bad9f79b49ec3ea8f18b1163b17435f1509b2ae27fbc"
+    },
+    {
+      "seed": 88,
+      "method": "no_rollback",
+      "test_loss": 0.32835697443104384,
+      "test_coverage": 0.7759197324414716,
+      "test_selective_accuracy": 0.9612068965517241,
+      "test_mean_confidence": 0.9122143425326894,
+      "feedback_loss": 0.4101680733718943,
+      "feedback_coverage": 0.8316666666666667,
+      "feedback_evaluations": 16,
+      "accepted_rounds": 8,
+      "final_config": {
+        "gamma": 5.741736800000003,
+        "rho": 0.13286707500000008,
+        "tau": 0.6930000000000001
+      },
+      "state_sha256": "f4dbf125e511c5ca3269838bde5c90fa1c9a5e1062bd6525752968cbefa66409"
+    },
+    {
+      "seed": 88,
+      "method": "random_budget",
+      "test_loss": 0.3391619607044952,
+      "test_coverage": 0.7023411371237458,
+      "test_selective_accuracy": 0.9904761904761905,
+      "test_mean_confidence": 0.8855707460366992,
+      "feedback_loss": 0.34409775527000186,
+      "feedback_coverage": 0.7366666666666667,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 0,
+      "final_config": {
+        "gamma": 4.0,
+        "rho": 0.2,
+        "tau": 0.7
+      },
+      "state_sha256": "783a9a4c61b49ec4e781052aa83a5c136a737f9876504b952202033fc0eaf80e"
+    },
+    {
+      "seed": 88,
+      "method": "grid_feedback",
+      "test_loss": 0.4201098394747146,
+      "test_coverage": 0.6198439241917503,
+      "test_selective_accuracy": 0.9928057553956835,
+      "test_mean_confidence": 0.866776979684037,
+      "feedback_loss": 0.33734491018151885,
+      "feedback_coverage": 0.6533333333333333,
+      "feedback_evaluations": 504,
+      "accepted_rounds": 0,
+      "final_config": {
+        "gamma": 2.5,
+        "rho": 0.4,
+        "tau": 0.7
+      },
+      "state_sha256": "3f7ad8a3330974aecffa8311089bf5f58b36e9425e4ada18e9a099e8143da14b"
+    },
+    {
+      "seed": 99,
+      "method": "initial",
+      "test_loss": 0.8319446144026019,
+      "test_coverage": 1.0,
+      "test_selective_accuracy": 0.8840579710144928,
+      "test_mean_confidence": 0.5338429686255772,
+      "feedback_loss": 0.8518834409094878,
+      "feedback_coverage": 1.0,
+      "feedback_evaluations": 0,
+      "accepted_rounds": 0,
+      "final_config": {
+        "gamma": 0.0,
+        "rho": 0.0,
+        "tau": 0.0
+      },
+      "state_sha256": "2fbbd8314fecb8b03fee14012ae572fb1acd70cd53623c460db8dc23f155a729"
+    },
+    {
+      "seed": 99,
+      "method": "feedback",
+      "test_loss": 0.3721396815388242,
+      "test_coverage": 0.835005574136009,
+      "test_selective_accuracy": 0.9612817089452603,
+      "test_mean_confidence": 0.8759831838833443,
+      "feedback_loss": 0.31915830121187627,
+      "feedback_coverage": 0.8,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 7,
+      "final_config": {
+        "gamma": 4.492488000000002,
+        "rho": 0.13286707500000008,
+        "tau": 0.63
+      },
+      "state_sha256": "d613b17fda6f5156a30c23ebee5b9843e895cb6bd0694fd090fb514c9c1e24c9"
+    },
+    {
+      "seed": 99,
+      "method": "random_search",
+      "test_loss": 0.35593160549779707,
+      "test_coverage": 0.7859531772575251,
+      "test_selective_accuracy": 0.9645390070921985,
+      "test_mean_confidence": 0.9032870176944424,
+      "feedback_loss": 0.31981389058208565,
+      "feedback_coverage": 0.755,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 2,
+      "final_config": {
+        "gamma": 5.0,
+        "rho": 0.1,
+        "tau": 0.7
+      },
+      "state_sha256": "11b4dd657a5348498936e67bba8df4364a4ed83262afb596dbe287f1366f6f01"
+    },
+    {
+      "seed": 99,
+      "method": "no_diagnosis",
+      "test_loss": 0.35098320579828535,
+      "test_coverage": 0.835005574136009,
+      "test_selective_accuracy": 0.9612817089452603,
+      "test_mean_confidence": 0.875951670027715,
+      "feedback_loss": 0.31918189905724553,
+      "feedback_coverage": 0.8,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 6,
+      "final_config": {
+        "gamma": 4.492488000000002,
+        "rho": 0.0,
+        "tau": 0.63
+      },
+      "state_sha256": "e013c01f591954db5e79b027abb6d7c954c2dc045df0604c91a0c2066b360936"
+    },
+    {
+      "seed": 99,
+      "method": "fixed_radius",
+      "test_loss": 0.3564246363108325,
+      "test_coverage": 0.8439241917502787,
+      "test_selective_accuracy": 0.964332892998679,
+      "test_mean_confidence": 0.8578570089050892,
+      "feedback_loss": 0.32639747444839723,
+      "feedback_coverage": 0.8133333333333334,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 7,
+      "final_config": {
+        "gamma": 4.0,
+        "rho": 0.0,
+        "tau": 0.6
+      },
+      "state_sha256": "462f8f2e7fd5ce4ed07cd80efe4627dd934efab69704e88a03d3d976c6275a20"
+    },
+    {
+      "seed": 99,
+      "method": "no_feedback",
+      "test_loss": 0.3564246363108325,
+      "test_coverage": 0.8439241917502787,
+      "test_selective_accuracy": 0.964332892998679,
+      "test_mean_confidence": 0.8578570089050892,
+      "feedback_loss": 0.32639747444839723,
+      "feedback_coverage": 0.8133333333333334,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 7,
+      "final_config": {
+        "gamma": 4.0,
+        "rho": 0.0,
+        "tau": 0.6
+      },
+      "state_sha256": "462f8f2e7fd5ce4ed07cd80efe4627dd934efab69704e88a03d3d976c6275a20"
+    },
+    {
+      "seed": 99,
+      "method": "no_rollback",
+      "test_loss": 0.35325466865511523,
+      "test_coverage": 0.5328874024526199,
+      "test_selective_accuracy": 0.9916317991631799,
+      "test_mean_confidence": 0.970354866383039,
+      "feedback_loss": 0.377680922690103,
+      "feedback_coverage": 0.5533333333333333,
+      "feedback_evaluations": 16,
+      "accepted_rounds": 8,
+      "final_config": {
+        "gamma": 5.909736800000003,
+        "rho": 0.0,
+        "tau": 0.8957341500000002
+      },
+      "state_sha256": "9425d0a8f8d8f646170a174dda56ff45f22f61607192821f0d0c41b42289d063"
+    },
+    {
+      "seed": 99,
+      "method": "random_budget",
+      "test_loss": 0.3768924393182056,
+      "test_coverage": 0.8706800445930881,
+      "test_selective_accuracy": 0.9782330345710627,
+      "test_mean_confidence": 0.7694609268917005,
+      "feedback_loss": 0.38437263904444197,
+      "feedback_coverage": 0.8483333333333334,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 0,
+      "final_config": {
+        "gamma": 2.0,
+        "rho": 0.2,
+        "tau": 0.5
+      },
+      "state_sha256": "b5ca64d3273a4cf9ab0dba10f001b083c820493630d26f7d319cdde3e1e4fd32"
+    },
+    {
+      "seed": 99,
+      "method": "grid_feedback",
+      "test_loss": 0.42280884609862707,
+      "test_coverage": 0.79041248606466,
+      "test_selective_accuracy": 0.9647390691114246,
+      "test_mean_confidence": 0.9052833790213114,
+      "feedback_loss": 0.31784317814118856,
+      "feedback_coverage": 0.755,
+      "feedback_evaluations": 504,
+      "accepted_rounds": 0,
+      "final_config": {
+        "gamma": 5.0,
+        "rho": 0.4,
+        "tau": 0.7
+      },
+      "state_sha256": "f6e6525b9b919101dd25ddf149214295da742916dfc97cb0849a42237a2fdfe4"
+    },
+    {
+      "seed": 110,
+      "method": "initial",
+      "test_loss": 0.7999173481344792,
+      "test_coverage": 1.0,
+      "test_selective_accuracy": 0.8907469342251951,
+      "test_mean_confidence": 0.5365504061156234,
+      "feedback_loss": 0.8870850931977551,
+      "feedback_coverage": 1.0,
+      "feedback_evaluations": 0,
+      "accepted_rounds": 0,
+      "final_config": {
+        "gamma": 0.0,
+        "rho": 0.0,
+        "tau": 0.0
+      },
+      "state_sha256": "2fbbd8314fecb8b03fee14012ae572fb1acd70cd53623c460db8dc23f155a729"
+    },
+    {
+      "seed": 110,
+      "method": "feedback",
+      "test_loss": 0.33733037508379843,
+      "test_coverage": 0.7569676700111483,
+      "test_selective_accuracy": 0.9867452135493373,
+      "test_mean_confidence": 0.8562965595474723,
+      "feedback_loss": 0.34831264851625415,
+      "feedback_coverage": 0.745,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 5,
+      "final_config": {
+        "gamma": 3.204080000000001,
+        "rho": 0.0,
+        "tau": 0.63
+      },
+      "state_sha256": "7622419a53f26db1eac7cacaba66536033017c54e7a8c85a6da7da7371ba857c"
+    },
+    {
+      "seed": 110,
+      "method": "random_search",
+      "test_loss": 0.3580216584279261,
+      "test_coverage": 0.6688963210702341,
+      "test_selective_accuracy": 0.995,
+      "test_mean_confidence": 0.8721668935547929,
+      "feedback_loss": 0.33563978985800363,
+      "feedback_coverage": 0.65,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 3,
+      "final_config": {
+        "gamma": 3.0,
+        "rho": 0.05,
+        "tau": 0.7
+      },
+      "state_sha256": "0de7276b309ae34c7581d2f2a22ef19d7e6e976b0b6884f09ad3992022584c0f"
+    },
+    {
+      "seed": 110,
+      "method": "no_diagnosis",
+      "test_loss": 0.33733037508379843,
+      "test_coverage": 0.7569676700111483,
+      "test_selective_accuracy": 0.9867452135493373,
+      "test_mean_confidence": 0.8562965595474723,
+      "feedback_loss": 0.34831264851625415,
+      "feedback_coverage": 0.745,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 5,
+      "final_config": {
+        "gamma": 3.204080000000001,
+        "rho": 0.0,
+        "tau": 0.63
+      },
+      "state_sha256": "7622419a53f26db1eac7cacaba66536033017c54e7a8c85a6da7da7371ba857c"
+    },
+    {
+      "seed": 110,
+      "method": "fixed_radius",
+      "test_loss": 0.35784315798870125,
+      "test_coverage": 0.7647714604236343,
+      "test_selective_accuracy": 0.9897959183673469,
+      "test_mean_confidence": 0.824559860089261,
+      "feedback_loss": 0.3309862175634077,
+      "feedback_coverage": 0.7416666666666667,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 7,
+      "final_config": {
+        "gamma": 2.4000000000000004,
+        "rho": 0.3,
+        "tau": 0.6
+      },
+      "state_sha256": "33075d0ee4dd39c874d7b70ea5084bc40c5ccbde7e22a26f3fea6139be323bc5"
+    },
+    {
+      "seed": 110,
+      "method": "no_feedback",
+      "test_loss": 0.3630998118201457,
+      "test_coverage": 0.7547380156075808,
+      "test_selective_accuracy": 0.9926144756277696,
+      "test_mean_confidence": 0.819766407560844,
+      "feedback_loss": 0.33872821534349495,
+      "feedback_coverage": 0.735,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 5,
+      "final_config": {
+        "gamma": 2.4000000000000004,
+        "rho": 0.0,
+        "tau": 0.6
+      },
+      "state_sha256": "266a9cbc740e636933e100d6a0f3ff7768bd3872d68316a771608bea4b9c8a9d"
+    },
+    {
+      "seed": 110,
+      "method": "no_rollback",
+      "test_loss": 0.38048491000268164,
+      "test_coverage": 0.8093645484949833,
+      "test_selective_accuracy": 0.9600550964187328,
+      "test_mean_confidence": 0.8852100046714679,
+      "feedback_loss": 0.3541524924568803,
+      "feedback_coverage": 0.8,
+      "feedback_evaluations": 16,
+      "accepted_rounds": 8,
+      "final_config": {
+        "gamma": 4.492488000000002,
+        "rho": 0.1811823750000001,
+        "tau": 0.63
+      },
+      "state_sha256": "9d6ad280abab1a578558387c0d864b2b9f5b367ec1dfd6bdeb1a3b1924701bf3"
+    },
+    {
+      "seed": 110,
+      "method": "random_budget",
+      "test_loss": 0.3559586739561026,
+      "test_coverage": 0.6711259754738016,
+      "test_selective_accuracy": 0.9950166112956811,
+      "test_mean_confidence": 0.8733543991195059,
+      "feedback_loss": 0.33432406555617766,
+      "feedback_coverage": 0.65,
+      "feedback_evaluations": 24,
+      "accepted_rounds": 0,
+      "final_config": {
+        "gamma": 3.0,
+        "rho": 0.2,
+        "tau": 0.7
+      },
+      "state_sha256": "255419ab9438780a9803efb3c858fe44c9668f033fab7093809fe4450f826722"
+    },
+    {
+      "seed": 110,
+      "method": "grid_feedback",
+      "test_loss": 0.3908178702409332,
+      "test_coverage": 0.7803790412486065,
+      "test_selective_accuracy": 0.9857142857142858,
+      "test_mean_confidence": 0.8451520195744018,
+      "feedback_loss": 0.3063556495046234,
+      "feedback_coverage": 0.7566666666666667,
+      "feedback_evaluations": 504,
+      "accepted_rounds": 0,
+      "final_config": {
+        "gamma": 2.5,
+        "rho": 0.4,
+        "tau": 0.6
+      },
+      "state_sha256": "dd7ada7e1c6a99ea7e13fb0b932c3ce428c2d801ae31dbb9a63a17213e837aae"
+    }
+  ],
+  "summary": {
+    "initial": {
+      "n_seeds": 10,
+      "test_loss_mean": 0.8159292858505964,
+      "test_loss_std": 0.0360713275749472,
+      "test_selective_accuracy_mean": 0.8924191750278707,
+      "test_coverage_mean": 1.0,
+      "feedback_loss_mean": 0.8377684626885058,
+      "feedback_evaluations": [
+        0
+      ],
+      "accepted_rounds_mean": 0.0,
+      "feedback_minus_method_mean": -0.46821694569040656,
+      "paired_seed_bootstrap_95_interval": [
+        -0.4862280571194521,
+        -0.4524030541099896
+      ]
+    },
+    "feedback": {
+      "n_seeds": 10,
+      "test_loss_mean": 0.34771234016018976,
+      "test_loss_std": 0.03216735408972162,
+      "test_selective_accuracy_mean": 0.9759144068408204,
+      "test_coverage_mean": 0.7767001114827201,
+      "feedback_loss_mean": 0.34574414676026677,
+      "feedback_evaluations": [
+        24
+      ],
+      "accepted_rounds_mean": 6.7,
+      "feedback_minus_method_mean": 0.0,
+      "paired_seed_bootstrap_95_interval": [
+        0.0,
+        0.0
+      ]
+    },
+    "random_search": {
+      "n_seeds": 10,
+      "test_loss_mean": 0.365002446391469,
+      "test_loss_std": 0.03166386740694879,
+      "test_selective_accuracy_mean": 0.9849813205479059,
+      "test_coverage_mean": 0.6887402452619844,
+      "feedback_loss_mean": 0.34769174411345644,
+      "feedback_evaluations": [
+        24
+      ],
+      "accepted_rounds_mean": 2.7,
+      "feedback_minus_method_mean": -0.017290106231279235,
+      "paired_seed_bootstrap_95_interval": [
+        -0.039206823065754765,
+        0.0020370614036098757
+      ]
+    },
+    "no_diagnosis": {
+      "n_seeds": 10,
+      "test_loss_mean": 0.34756549093723677,
+      "test_loss_std": 0.038062493439330054,
+      "test_selective_accuracy_mean": 0.9744501123818804,
+      "test_coverage_mean": 0.7794871794871795,
+      "feedback_loss_mean": 0.3440531560247141,
+      "feedback_evaluations": [
+        24
+      ],
+      "accepted_rounds_mean": 6.6,
+      "feedback_minus_method_mean": 0.0001468492229530216,
+      "paired_seed_bootstrap_95_interval": [
+        -0.006701076494029223,
+        0.006346942722161658
+      ]
+    },
+    "fixed_radius": {
+      "n_seeds": 10,
+      "test_loss_mean": 0.3984536918289629,
+      "test_loss_std": 0.05229934955655047,
+      "test_selective_accuracy_mean": 0.9412387055718625,
+      "test_coverage_mean": 0.8725752508361205,
+      "feedback_loss_mean": 0.3926301367459807,
+      "feedback_evaluations": [
+        24
+      ],
+      "accepted_rounds_mean": 7.1,
+      "feedback_minus_method_mean": -0.05074135166877314,
+      "paired_seed_bootstrap_95_interval": [
+        -0.08785367672555411,
+        -0.018366033420039892
+      ]
+    },
+    "no_feedback": {
+      "n_seeds": 10,
+      "test_loss_mean": 0.39963282567685365,
+      "test_loss_std": 0.05102271919105104,
+      "test_selective_accuracy_mean": 0.9416586319900991,
+      "test_coverage_mean": 0.8707915273132665,
+      "feedback_loss_mean": 0.3940602099849514,
+      "feedback_evaluations": [
+        24
+      ],
+      "accepted_rounds_mean": 6.7,
+      "feedback_minus_method_mean": -0.05192048551666386,
+      "paired_seed_bootstrap_95_interval": [
+        -0.08837770195867192,
+        -0.020100945119472427
+      ]
+    },
+    "no_rollback": {
+      "n_seeds": 10,
+      "test_loss_mean": 0.3505348087421202,
+      "test_loss_std": 0.024332905793404865,
+      "test_selective_accuracy_mean": 0.9721316927321828,
+      "test_coverage_mean": 0.744035674470457,
+      "feedback_loss_mean": 0.36732437452277833,
+      "feedback_evaluations": [
+        16
+      ],
+      "accepted_rounds_mean": 8.0,
+      "feedback_minus_method_mean": -0.002822468581930415,
+      "paired_seed_bootstrap_95_interval": [
+        -0.015891605352810326,
+        0.00944085398508014
+      ]
+    },
+    "random_budget": {
+      "n_seeds": 10,
+      "test_loss_mean": 0.34682896296147525,
+      "test_loss_std": 0.03608495107706686,
+      "test_selective_accuracy_mean": 0.9870521713625198,
+      "test_coverage_mean": 0.6976588628762542,
+      "feedback_loss_mean": 0.33977517186261086,
+      "feedback_evaluations": [
+        24
+      ],
+      "accepted_rounds_mean": 0.0,
+      "feedback_minus_method_mean": 0.0008833771987145023,
+      "paired_seed_bootstrap_95_interval": [
+        -0.006967174390559118,
+        0.009526346701673332
+      ]
+    },
+    "grid_feedback": {
+      "n_seeds": 10,
+      "test_loss_mean": 0.3781288915134512,
+      "test_loss_std": 0.03771004235022704,
+      "test_selective_accuracy_mean": 0.9804853814196937,
+      "test_coverage_mean": 0.7251950947603122,
+      "feedback_loss_mean": 0.3233246417959207,
+      "feedback_evaluations": [
+        504
+      ],
+      "accepted_rounds_mean": 0.0,
+      "feedback_minus_method_mean": -0.03041655135326137,
+      "paired_seed_bootstrap_95_interval": [
+        -0.05556413425021545,
+        -0.0059724469819993995
+      ]
+    }
+  },
+  "statistics": "均值与样本标准差按 10 个模拟众包种子计算。配对差值按同种子做 10000 次 bootstrap（固定种子 2026）得 95% 百分位区间。未做多重比较校正。",
+  "case_seed33": [
+    {
+      "method": "feedback",
+      "seed": 33,
+      "round": 1,
+      "diagnosis": "no_abstain",
+      "feedback_before": {
+        "loss": 0.8865460179404098,
+        "coverage": 1.0,
+        "abstain_rate": 0.0,
+        "selective_accuracy": 0.875,
+        "mean_confidence_on_decided": 0.5204761904761904
+      },
+      "parent_state_sha256": "2fbbd8314fecb8b03fee14012ae572fb1acd70cd53623c460db8dc23f155a729",
+      "config_before": {
+        "gamma": 0.0,
+        "rho": 0.0,
+        "tau": 0.0
+      },
+      "proposal_scale_before": 1.0,
+      "candidates": [
+        {
+          "slot": 0,
+          "move": "keep",
+          "config": {
+            "gamma": 0.0,
+            "rho": 0.0,
+            "tau": 0.0
+          },
+          "feedback": {
+            "loss": 0.8865460179404098,
+            "coverage": 1.0,
+            "abstain_rate": 0.0,
+            "selective_accuracy": 0.875,
+            "mean_confidence_on_decided": 0.5204761904761904
+          },
+          "state_sha256": "2fbbd8314fecb8b03fee14012ae572fb1acd70cd53623c460db8dc23f155a729"
+        },
+        {
+          "slot": 1,
+          "move": "abstain_up",
+          "config": {
+            "gamma": 0.0,
+            "rho": 0.0,
+            "tau": 0.3
+          },
+          "feedback": {
+            "loss": 0.677888341587434,
+            "coverage": 0.84,
+            "abstain_rate": 0.16000000000000003,
+            "selective_accuracy": 0.9563492063492064,
+            "mean_confidence_on_decided": 0.5657596371882085
+          },
+          "state_sha256": "29e75a18cbdf8002d0d543b09e6ca53e501cccdf1451782f88bb8e8a9269224b"
+        },
+        {
+          "slot": 2,
+          "move": "sharpen",
+          "config": {
+            "gamma": 0.8,
+            "rho": 0.0,
+            "tau": 0.0
+          },
+          "feedback": {
+            "loss": 0.6819601619502086,
+            "coverage": 1.0,
+            "abstain_rate": 0.0,
+            "selective_accuracy": 0.9283333333333333,
+            "mean_confidence_on_decided": 0.6232649473562244
+          },
+          "state_sha256": "ac7eae43149175bd26fc26e3d72351274f7b3c52295f2a4c70f1652e2e00c5b3"
+        }
+      ],
+      "winner_slot": 1,
+      "accepted": true,
+      "candidate_gain": 0.20865767635297572,
+      "config_after": {
+        "gamma": 0.0,
+        "rho": 0.0,
+        "tau": 0.3
+      },
+      "proposal_scale_after": 1.1,
+      "state_sha256": "29e75a18cbdf8002d0d543b09e6ca53e501cccdf1451782f88bb8e8a9269224b",
+      "feedback_after": {
+        "loss": 0.677888341587434,
+        "coverage": 0.84,
+        "abstain_rate": 0.16000000000000003,
+        "selective_accuracy": 0.9563492063492064,
+        "mean_confidence_on_decided": 0.5657596371882085
+      },
+      "feedback_evaluations_cumulative": 3
+    },
+    {
+      "method": "feedback",
+      "seed": 33,
+      "round": 2,
+      "diagnosis": "progress",
+      "feedback_before": {
+        "loss": 0.677888341587434,
+        "coverage": 0.84,
+        "abstain_rate": 0.16000000000000003,
+        "selective_accuracy": 0.9563492063492064,
+        "mean_confidence_on_decided": 0.5657596371882085
+      },
+      "parent_state_sha256": "29e75a18cbdf8002d0d543b09e6ca53e501cccdf1451782f88bb8e8a9269224b",
+      "config_before": {
+        "gamma": 0.0,
+        "rho": 0.0,
+        "tau": 0.3
+      },
+      "proposal_scale_before": 1.1,
+      "candidates": [
+        {
+          "slot": 0,
+          "move": "keep",
+          "config": {
+            "gamma": 0.0,
+            "rho": 0.0,
+            "tau": 0.3
+          },
+          "feedback": {
+            "loss": 0.677888341587434,
+            "coverage": 0.84,
+            "abstain_rate": 0.16000000000000003,
+            "selective_accuracy": 0.9563492063492064,
+            "mean_confidence_on_decided": 0.5657596371882085
+          },
+          "state_sha256": "29e75a18cbdf8002d0d543b09e6ca53e501cccdf1451782f88bb8e8a9269224b"
+        },
+        {
+          "slot": 1,
+          "move": "sharpen",
+          "config": {
+            "gamma": 0.8800000000000001,
+            "rho": 0.0,
+            "tau": 0.3
+          },
+          "feedback": {
+            "loss": 0.640075399737773,
+            "coverage": 0.9683333333333334,
+            "abstain_rate": 0.03166666666666662,
+            "selective_accuracy": 0.9500860585197934,
+            "mean_confidence_on_decided": 0.6426505143821793
+          },
+          "state_sha256": "15e7fb4099cb8b0f10eb19d0bcc268c2ea1ec177d3f7aea913bc36d253eb98ff"
+        },
+        {
+          "slot": 2,
+          "move": "abstain_up",
+          "config": {
+            "gamma": 0.0,
+            "rho": 0.0,
+            "tau": 0.63
+          },
+          "feedback": {
+            "loss": 0.6014350785533038,
+            "coverage": 0.23,
+            "abstain_rate": 0.77,
+            "selective_accuracy": 1.0,
+            "mean_confidence_on_decided": 0.7474120082815736
+          },
+          "state_sha256": "d747d1ecb740f86abed0f803c87b12359c24719f97915a02d2aa293ef809fe1a"
+        }
+      ],
+      "winner_slot": 2,
+      "accepted": true,
+      "candidate_gain": 0.07645326303413025,
+      "config_after": {
+        "gamma": 0.0,
+        "rho": 0.0,
+        "tau": 0.63
+      },
+      "proposal_scale_after": 1.2100000000000002,
+      "state_sha256": "d747d1ecb740f86abed0f803c87b12359c24719f97915a02d2aa293ef809fe1a",
+      "feedback_after": {
+        "loss": 0.6014350785533038,
+        "coverage": 0.23,
+        "abstain_rate": 0.77,
+        "selective_accuracy": 1.0,
+        "mean_confidence_on_decided": 0.7474120082815736
+      },
+      "feedback_evaluations_cumulative": 6
+    },
+    {
+      "method": "feedback",
+      "seed": 33,
+      "round": 3,
+      "diagnosis": "over_abstain",
+      "feedback_before": {
+        "loss": 0.6014350785533038,
+        "coverage": 0.23,
+        "abstain_rate": 0.77,
+        "selective_accuracy": 1.0,
+        "mean_confidence_on_decided": 0.7474120082815736
+      },
+      "parent_state_sha256": "d747d1ecb740f86abed0f803c87b12359c24719f97915a02d2aa293ef809fe1a",
+      "config_before": {
+        "gamma": 0.0,
+        "rho": 0.0,
+        "tau": 0.63
+      },
+      "proposal_scale_before": 1.2100000000000002,
+      "candidates": [
+        {
+          "slot": 0,
+          "move": "keep",
+          "config": {
+            "gamma": 0.0,
+            "rho": 0.0,
+            "tau": 0.63
+          },
+          "feedback": {
+            "loss": 0.6014350785533038,
+            "coverage": 0.23,
+            "abstain_rate": 0.77,
+            "selective_accuracy": 1.0,
+            "mean_confidence_on_decided": 0.7474120082815736
+          },
+          "state_sha256": "d747d1ecb740f86abed0f803c87b12359c24719f97915a02d2aa293ef809fe1a"
+        },
+        {
+          "slot": 1,
+          "move": "abstain_down",
+          "config": {
+            "gamma": 0.0,
+            "rho": 0.0,
+            "tau": 0.26699999999999996
+          },
+          "feedback": {
+            "loss": 0.8823701413787586,
+            "coverage": 0.9966666666666667,
+            "abstain_rate": 0.0033333333333332993,
+            "selective_accuracy": 0.8745819397993311,
+            "mean_confidence_on_decided": 0.5217391304347826
+          },
+          "state_sha256": "f314f49c2555cf1e02fc6d9207e6885e8abdd5a2434e1089fbbf5e1649e84336"
+        },
+        {
+          "slot": 2,
+          "move": "sharpen",
+          "config": {
+            "gamma": 0.9680000000000002,
+            "rho": 0.0,
+            "tau": 0.63
+          },
+          "feedback": {
+            "loss": 0.4609411897005429,
+            "coverage": 0.5466666666666666,
+            "abstain_rate": 0.45333333333333337,
+            "selective_accuracy": 0.9969512195121951,
+            "mean_confidence_on_decided": 0.7740340271763483
+          },
+          "state_sha256": "ed903ac4ba2282dce6c46e1d9e50db0c642fd42f5458df78e6f4e82a3ba12185"
+        }
+      ],
+      "winner_slot": 2,
+      "accepted": true,
+      "candidate_gain": 0.14049388885276093,
+      "config_after": {
+        "gamma": 0.9680000000000002,
+        "rho": 0.0,
+        "tau": 0.63
+      },
+      "proposal_scale_after": 1.3310000000000004,
+      "state_sha256": "ed903ac4ba2282dce6c46e1d9e50db0c642fd42f5458df78e6f4e82a3ba12185",
+      "feedback_after": {
+        "loss": 0.4609411897005429,
+        "coverage": 0.5466666666666666,
+        "abstain_rate": 0.45333333333333337,
+        "selective_accuracy": 0.9969512195121951,
+        "mean_confidence_on_decided": 0.7740340271763483
+      },
+      "feedback_evaluations_cumulative": 9
+    },
+    {
+      "method": "feedback",
+      "seed": 33,
+      "round": 4,
+      "diagnosis": "over_abstain",
+      "feedback_before": {
+        "loss": 0.4609411897005429,
+        "coverage": 0.5466666666666666,
+        "abstain_rate": 0.45333333333333337,
+        "selective_accuracy": 0.9969512195121951,
+        "mean_confidence_on_decided": 0.7740340271763483
+      },
+      "parent_state_sha256": "ed903ac4ba2282dce6c46e1d9e50db0c642fd42f5458df78e6f4e82a3ba12185",
+      "config_before": {
+        "gamma": 0.9680000000000002,
+        "rho": 0.0,
+        "tau": 0.63
+      },
+      "proposal_scale_before": 1.3310000000000004,
+      "candidates": [
+        {
+          "slot": 0,
+          "move": "keep",
+          "config": {
+            "gamma": 0.9680000000000002,
+            "rho": 0.0,
+            "tau": 0.63
+          },
+          "feedback": {
+            "loss": 0.4609411897005429,
+            "coverage": 0.5466666666666666,
+            "abstain_rate": 0.45333333333333337,
+            "selective_accuracy": 0.9969512195121951,
+            "mean_confidence_on_decided": 0.7740340271763483
+          },
+          "state_sha256": "ed903ac4ba2282dce6c46e1d9e50db0c642fd42f5458df78e6f4e82a3ba12185"
+        },
+        {
+          "slot": 1,
+          "move": "abstain_down",
+          "config": {
+            "gamma": 0.9680000000000002,
+            "rho": 0.0,
+            "tau": 0.2306999999999999
+          },
+          "feedback": {
+            "loss": 0.65795869197009,
+            "coverage": 1.0,
+            "abstain_rate": 0.0,
+            "selective_accuracy": 0.9233333333333333,
+            "mean_confidence_on_decided": 0.6388597841930533
+          },
+          "state_sha256": "8b263b9cc1cc1e35216ac82c03a311fbadc0f262c5ca81dfa70d8b77c9dd6b40"
+        },
+        {
+          "slot": 2,
+          "move": "sharpen",
+          "config": {
+            "gamma": 2.032800000000001,
+            "rho": 0.0,
+            "tau": 0.63
+          },
+          "feedback": {
+            "loss": 0.3759367552758499,
+            "coverage": 0.655,
+            "abstain_rate": 0.345,
+            "selective_accuracy": 0.9974554707379135,
+            "mean_confidence_on_decided": 0.8227845149247517
+          },
+          "state_sha256": "eb9b9658327952ca3c486b94444a94340bea7bab4e57803936fadb19a9cc9215"
+        }
+      ],
+      "winner_slot": 2,
+      "accepted": true,
+      "candidate_gain": 0.08500443442469297,
+      "config_after": {
+        "gamma": 2.032800000000001,
+        "rho": 0.0,
+        "tau": 0.63
+      },
+      "proposal_scale_after": 1.4641000000000006,
+      "state_sha256": "eb9b9658327952ca3c486b94444a94340bea7bab4e57803936fadb19a9cc9215",
+      "feedback_after": {
+        "loss": 0.3759367552758499,
+        "coverage": 0.655,
+        "abstain_rate": 0.345,
+        "selective_accuracy": 0.9974554707379135,
+        "mean_confidence_on_decided": 0.8227845149247517
+      },
+      "feedback_evaluations_cumulative": 12
+    },
+    {
+      "method": "feedback",
+      "seed": 33,
+      "round": 5,
+      "diagnosis": "over_abstain",
+      "feedback_before": {
+        "loss": 0.3759367552758499,
+        "coverage": 0.655,
+        "abstain_rate": 0.345,
+        "selective_accuracy": 0.9974554707379135,
+        "mean_confidence_on_decided": 0.8227845149247517
+      },
+      "parent_state_sha256": "eb9b9658327952ca3c486b94444a94340bea7bab4e57803936fadb19a9cc9215",
+      "config_before": {
+        "gamma": 2.032800000000001,
+        "rho": 0.0,
+        "tau": 0.63
+      },
+      "proposal_scale_before": 1.4641000000000006,
+      "candidates": [
+        {
+          "slot": 0,
+          "move": "keep",
+          "config": {
+            "gamma": 2.032800000000001,
+            "rho": 0.0,
+            "tau": 0.63
+          },
+          "feedback": {
+            "loss": 0.3759367552758499,
+            "coverage": 0.655,
+            "abstain_rate": 0.345,
+            "selective_accuracy": 0.9974554707379135,
+            "mean_confidence_on_decided": 0.8227845149247517
+          },
+          "state_sha256": "eb9b9658327952ca3c486b94444a94340bea7bab4e57803936fadb19a9cc9215"
+        },
+        {
+          "slot": 1,
+          "move": "abstain_down",
+          "config": {
+            "gamma": 2.032800000000001,
+            "rho": 0.0,
+            "tau": 0.19076999999999983
+          },
+          "feedback": {
+            "loss": 0.5719154783925369,
+            "coverage": 1.0,
+            "abstain_rate": 0.0,
+            "selective_accuracy": 0.9066666666666666,
+            "mean_confidence_on_decided": 0.7106992829471224
+          },
+          "state_sha256": "03ca780809a66d8872b09c840af03ba4421707434b164ae620a1d7ae3796c5a1"
+        },
+        {
+          "slot": 2,
+          "move": "sharpen",
+          "config": {
+            "gamma": 3.204080000000001,
+            "rho": 0.0,
+            "tau": 0.63
+          },
+          "feedback": {
+            "loss": 0.37889720487964423,
+            "coverage": 0.7366666666666667,
+            "abstain_rate": 0.2633333333333333,
+            "selective_accuracy": 0.9751131221719457,
+            "mean_confidence_on_decided": 0.851264238922885
+          },
+          "state_sha256": "7622419a53f26db1eac7cacaba66536033017c54e7a8c85a6da7da7371ba857c"
+        }
+      ],
+      "winner_slot": 0,
+      "accepted": false,
+      "candidate_gain": 0.0,
+      "config_after": {
+        "gamma": 2.032800000000001,
+        "rho": 0.0,
+        "tau": 0.63
+      },
+      "proposal_scale_after": 0.7320500000000003,
+      "state_sha256": "eb9b9658327952ca3c486b94444a94340bea7bab4e57803936fadb19a9cc9215",
+      "feedback_after": {
+        "loss": 0.3759367552758499,
+        "coverage": 0.655,
+        "abstain_rate": 0.345,
+        "selective_accuracy": 0.9974554707379135,
+        "mean_confidence_on_decided": 0.8227845149247517
+      },
+      "feedback_evaluations_cumulative": 15
+    },
+    {
+      "method": "feedback",
+      "seed": 33,
+      "round": 6,
+      "diagnosis": "over_abstain",
+      "feedback_before": {
+        "loss": 0.3759367552758499,
+        "coverage": 0.655,
+        "abstain_rate": 0.345,
+        "selective_accuracy": 0.9974554707379135,
+        "mean_confidence_on_decided": 0.8227845149247517
+      },
+      "parent_state_sha256": "eb9b9658327952ca3c486b94444a94340bea7bab4e57803936fadb19a9cc9215",
+      "config_before": {
+        "gamma": 2.032800000000001,
+        "rho": 0.0,
+        "tau": 0.63
+      },
+      "proposal_scale_before": 0.7320500000000003,
+      "candidates": [
+        {
+          "slot": 0,
+          "move": "keep",
+          "config": {
+            "gamma": 2.032800000000001,
+            "rho": 0.0,
+            "tau": 0.63
+          },
+          "feedback": {
+            "loss": 0.3759367552758499,
+            "coverage": 0.655,
+            "abstain_rate": 0.345,
+            "selective_accuracy": 0.9974554707379135,
+            "mean_confidence_on_decided": 0.8227845149247517
+          },
+          "state_sha256": "eb9b9658327952ca3c486b94444a94340bea7bab4e57803936fadb19a9cc9215"
+        },
+        {
+          "slot": 1,
+          "move": "abstain_down",
+          "config": {
+            "gamma": 2.032800000000001,
+            "rho": 0.0,
+            "tau": 0.4103849999999999
+          },
+          "feedback": {
+            "loss": 0.4874552216831469,
+            "coverage": 0.9433333333333334,
+            "abstain_rate": 0.05666666666666664,
+            "selective_accuracy": 0.9399293286219081,
+            "mean_confidence_on_decided": 0.7319971265318087
+          },
+          "state_sha256": "63545eeeb8d9b8c0db3ed7194e713dfc3002f642db46483bf44ec04f8c2419bf"
+        },
+        {
+          "slot": 2,
+          "move": "sharpen",
+          "config": {
+            "gamma": 2.618440000000001,
+            "rho": 0.0,
+            "tau": 0.63
+          },
+          "feedback": {
+            "loss": 0.39334364280595135,
+            "coverage": 0.69,
+            "abstain_rate": 0.31000000000000005,
+            "selective_accuracy": 0.9903381642512077,
+            "mean_confidence_on_decided": 0.8412040822582246
+          },
+          "state_sha256": "245b97cf34477edb899471d963a6c4ce1f84ae0882578046642753671d8250ad"
+        }
+      ],
+      "winner_slot": 0,
+      "accepted": false,
+      "candidate_gain": 0.0,
+      "config_after": {
+        "gamma": 2.032800000000001,
+        "rho": 0.0,
+        "tau": 0.63
+      },
+      "proposal_scale_after": 0.36602500000000016,
+      "state_sha256": "eb9b9658327952ca3c486b94444a94340bea7bab4e57803936fadb19a9cc9215",
+      "feedback_after": {
+        "loss": 0.3759367552758499,
+        "coverage": 0.655,
+        "abstain_rate": 0.345,
+        "selective_accuracy": 0.9974554707379135,
+        "mean_confidence_on_decided": 0.8227845149247517
+      },
+      "feedback_evaluations_cumulative": 18
+    },
+    {
+      "method": "feedback",
+      "seed": 33,
+      "round": 7,
+      "diagnosis": "over_abstain",
+      "feedback_before": {
+        "loss": 0.3759367552758499,
+        "coverage": 0.655,
+        "abstain_rate": 0.345,
+        "selective_accuracy": 0.9974554707379135,
+        "mean_confidence_on_decided": 0.8227845149247517
+      },
+      "parent_state_sha256": "eb9b9658327952ca3c486b94444a94340bea7bab4e57803936fadb19a9cc9215",
+      "config_before": {
+        "gamma": 2.032800000000001,
+        "rho": 0.0,
+        "tau": 0.63
+      },
+      "proposal_scale_before": 0.36602500000000016,
+      "candidates": [
+        {
+          "slot": 0,
+          "move": "keep",
+          "config": {
+            "gamma": 2.032800000000001,
+            "rho": 0.0,
+            "tau": 0.63
+          },
+          "feedback": {
+            "loss": 0.3759367552758499,
+            "coverage": 0.655,
+            "abstain_rate": 0.345,
+            "selective_accuracy": 0.9974554707379135,
+            "mean_confidence_on_decided": 0.8227845149247517
+          },
+          "state_sha256": "eb9b9658327952ca3c486b94444a94340bea7bab4e57803936fadb19a9cc9215"
+        },
+        {
+          "slot": 1,
+          "move": "abstain_down",
+          "config": {
+            "gamma": 2.032800000000001,
+            "rho": 0.0,
+            "tau": 0.5201925
+          },
+          "feedback": {
+            "loss": 0.40948930094054903,
+            "coverage": 0.8166666666666667,
+            "abstain_rate": 0.18333333333333335,
+            "selective_accuracy": 0.9795918367346939,
+            "mean_confidence_on_decided": 0.7735689605702752
+          },
+          "state_sha256": "8fe0f1745fd57eabbb2fc277e3c025c039cbe9f5db71f4fbdc67c6e1db46e374"
+        },
+        {
+          "slot": 2,
+          "move": "sharpen",
+          "config": {
+            "gamma": 2.325620000000001,
+            "rho": 0.0,
+            "tau": 0.63
+          },
+          "feedback": {
+            "loss": 0.36115400272932247,
+            "coverage": 0.6716666666666666,
+            "abstain_rate": 0.32833333333333337,
+            "selective_accuracy": 0.9950372208436724,
+            "mean_confidence_on_decided": 0.8331121750861228
+          },
+          "state_sha256": "bc15397196591abcfc7eb08fff15f4925b8a43bfafdcec29ba02759de53b5cf9"
+        }
+      ],
+      "winner_slot": 2,
+      "accepted": true,
+      "candidate_gain": 0.014782752546527445,
+      "config_after": {
+        "gamma": 2.325620000000001,
+        "rho": 0.0,
+        "tau": 0.63
+      },
+      "proposal_scale_after": 0.4026275000000002,
+      "state_sha256": "bc15397196591abcfc7eb08fff15f4925b8a43bfafdcec29ba02759de53b5cf9",
+      "feedback_after": {
+        "loss": 0.36115400272932247,
+        "coverage": 0.6716666666666666,
+        "abstain_rate": 0.32833333333333337,
+        "selective_accuracy": 0.9950372208436724,
+        "mean_confidence_on_decided": 0.8331121750861228
+      },
+      "feedback_evaluations_cumulative": 21
+    },
+    {
+      "method": "feedback",
+      "seed": 33,
+      "round": 8,
+      "diagnosis": "over_abstain",
+      "feedback_before": {
+        "loss": 0.36115400272932247,
+        "coverage": 0.6716666666666666,
+        "abstain_rate": 0.32833333333333337,
+        "selective_accuracy": 0.9950372208436724,
+        "mean_confidence_on_decided": 0.8331121750861228
+      },
+      "parent_state_sha256": "bc15397196591abcfc7eb08fff15f4925b8a43bfafdcec29ba02759de53b5cf9",
+      "config_before": {
+        "gamma": 2.325620000000001,
+        "rho": 0.0,
+        "tau": 0.63
+      },
+      "proposal_scale_before": 0.4026275000000002,
+      "candidates": [
+        {
+          "slot": 0,
+          "move": "keep",
+          "config": {
+            "gamma": 2.325620000000001,
+            "rho": 0.0,
+            "tau": 0.63
+          },
+          "feedback": {
+            "loss": 0.36115400272932247,
+            "coverage": 0.6716666666666666,
+            "abstain_rate": 0.32833333333333337,
+            "selective_accuracy": 0.9950372208436724,
+            "mean_confidence_on_decided": 0.8331121750861228
+          },
+          "state_sha256": "bc15397196591abcfc7eb08fff15f4925b8a43bfafdcec29ba02759de53b5cf9"
+        },
+        {
+          "slot": 1,
+          "move": "abstain_down",
+          "config": {
+            "gamma": 2.325620000000001,
+            "rho": 0.0,
+            "tau": 0.50921175
+          },
+          "feedback": {
+            "loss": 0.4028147469407463,
+            "coverage": 0.85,
+            "abstain_rate": 0.15000000000000002,
+            "selective_accuracy": 0.9627450980392157,
+            "mean_confidence_on_decided": 0.7782294189186552
+          },
+          "state_sha256": "476d36135a9e8d25fc32563c06745c71b5d173f2cf3559ece005bdce89d5c370"
+        },
+        {
+          "slot": 2,
+          "move": "sharpen",
+          "config": {
+            "gamma": 2.6477220000000012,
+            "rho": 0.0,
+            "tau": 0.63
+          },
+          "feedback": {
+            "loss": 0.3915497131695506,
+            "coverage": 0.6933333333333334,
+            "abstain_rate": 0.30666666666666664,
+            "selective_accuracy": 0.9903846153846154,
+            "mean_confidence_on_decided": 0.8414886934277805
+          },
+          "state_sha256": "d0fe4eea1b1e938927659bdf49be8814d52a619e25c3a495a31f0bfd9f3ee85d"
+        }
+      ],
+      "winner_slot": 0,
+      "accepted": false,
+      "candidate_gain": 0.0,
+      "config_after": {
+        "gamma": 2.325620000000001,
+        "rho": 0.0,
+        "tau": 0.63
+      },
+      "proposal_scale_after": 0.25,
+      "state_sha256": "bc15397196591abcfc7eb08fff15f4925b8a43bfafdcec29ba02759de53b5cf9",
+      "feedback_after": {
+        "loss": 0.36115400272932247,
+        "coverage": 0.6716666666666666,
+        "abstain_rate": 0.32833333333333337,
+        "selective_accuracy": 0.9950372208436724,
+        "mean_confidence_on_decided": 0.8331121750861228
+      },
+      "feedback_evaluations_cumulative": 24
+    }
+  ],
+  "mechanism_audit": {
+    "purpose": "事后机制审计：在只用金标与反馈集数据的前提下延长种子 33 的反馈闭环，检验主实验轮次可逐条复现以及拒绝候选后的状态继承。主实验十种子八轮协议与结果保持原值。",
+    "seed": 33,
+    "primary_rounds": 8,
+    "audit_rounds": 12,
+    "primary_rounds_exact_match": true,
+    "test_evaluations": 0,
+    "primary_rejected_rounds": [
+      5,
+      6,
+      8
+    ],
+    "last_primary_round": {
+      "round": 8,
+      "accepted": false,
+      "diagnosis": "over_abstain",
+      "feedback_before_loss": 0.36115400272932247,
+      "feedback_after_loss": 0.36115400272932247,
+      "config_before": {
+        "gamma": 2.325620000000001,
+        "rho": 0.0,
+        "tau": 0.63
+      },
+      "config_after": {
+        "gamma": 2.325620000000001,
+        "rho": 0.0,
+        "tau": 0.63
+      },
+      "state_sha256": "bc15397196591abcfc7eb08fff15f4925b8a43bfafdcec29ba02759de53b5cf9",
+      "proposal_scale_before": 0.4026275000000002,
+      "proposal_scale_after": 0.25
+    },
+    "first_audit_round": {
+      "round": 9,
+      "diagnosis": "over_abstain",
+      "inherited_state_matches_previous": true,
+      "inherited_scale_matches_previous": true,
+      "accepted": true,
+      "feedback_before_loss": 0.36115400272932247,
+      "feedback_after_loss": 0.3513439270878847,
+      "candidates": [
+        {
+          "slot": 0,
+          "move": "keep",
+          "config": {
+            "gamma": 2.325620000000001,
+            "rho": 0.0,
+            "tau": 0.63
+          },
+          "feedback_loss": 0.36115400272932247
+        },
+        {
+          "slot": 1,
+          "move": "abstain_down",
+          "config": {
+            "gamma": 2.325620000000001,
+            "rho": 0.0,
+            "tau": 0.555
+          },
+          "feedback_loss": 0.39641204894771676
+        },
+        {
+          "slot": 2,
+          "move": "sharpen",
+          "config": {
+            "gamma": 2.5256200000000013,
+            "rho": 0.0,
+            "tau": 0.63
+          },
+          "feedback_loss": 0.3513439270878847
+        }
+      ],
+      "config_after": {
+        "gamma": 2.5256200000000013,
+        "rho": 0.0,
+        "tau": 0.63
+      },
+      "proposal_scale_after": 0.25
+    },
+    "later_audit_rounds": [
+      {
+        "round": 10,
+        "diagnosis": "over_abstain",
+        "accepted": false,
+        "feedback_before_loss": 0.3513439270878847,
+        "feedback_after_loss": 0.3513439270878847,
+        "config_after": {
+          "gamma": 2.5256200000000013,
+          "rho": 0.0,
+          "tau": 0.63
+        },
+        "proposal_scale_after": 0.25
+      },
+      {
+        "round": 11,
+        "diagnosis": "over_abstain",
+        "accepted": false,
+        "feedback_before_loss": 0.3513439270878847,
+        "feedback_after_loss": 0.3513439270878847,
+        "config_after": {
+          "gamma": 2.5256200000000013,
+          "rho": 0.0,
+          "tau": 0.63
+        },
+        "proposal_scale_after": 0.25
+      },
+      {
+        "round": 12,
+        "diagnosis": "over_abstain",
+        "accepted": false,
+        "feedback_before_loss": 0.3513439270878847,
+        "feedback_after_loss": 0.3513439270878847,
+        "config_after": {
+          "gamma": 2.5256200000000013,
+          "rho": 0.0,
+          "tau": 0.63
+        },
+        "proposal_scale_after": 0.25
+      }
+    ]
+  },
+  "environment": {
+    "python": "3.11.5 | packaged by Anaconda, Inc. | (main, Sep 11 2023, 13:26:23) [MSC v.1916 64 bit (AMD64)]",
+    "executable": "D:\\Anaconda\\python.exe",
+    "platform": "Windows-10-10.0.26300-SP0",
+    "numpy": "1.26.4",
+    "sklearn": "1.3.0",
+    "elapsed_seconds": 2.022667699999147,
+    "source_sha256": "e7559ba5f925959e9e95b04317c65fa82cdfb090856337983168a22139998821"
+  },
+  "verification": {
+    "split_disjoint": true,
+    "crowd_regenerated_exactly": true,
+    "crowds_verified": 10,
+    "equal_feedback_evaluations": 24,
+    "budget_methods": [
+      "feedback",
+      "random_search",
+      "no_diagnosis",
+      "fixed_radius",
+      "no_feedback",
+      "random_budget"
+    ],
+    "verified_iteration_records": 480,
+    "recomputed_candidates": 1360,
+    "accepted_rounds_total": 378,
+    "rejected_rounds_total": 102,
+    "random_budget_candidates_verified": 240,
+    "grid_selections_verified": 10,
+    "final_metric_rows_verified": 90,
+    "summary_recomputed": true,
+    "reproduction": {
+      "exact_metrics_and_hashes": true,
+      "exact_iteration_logs": true,
+      "reproduced_seeds": [
+        11
+      ]
+    }
+  },
+  "analysis": [
+    "完整闭环把测试共识损失从初始默认规则的 0.8159±0.0361 降至 0.3477±0.0322，平均降幅约 57%；选择性准确率由 89.24% 升至 97.59%，覆盖率由 100% 降至 77.7%。",
+    "拆分消融把收益定位到半径自适应：固定半径（保留诊断）0.3985±0.0523，配对差 -0.0507，区间 [-0.0879, -0.0184]；去诊断仅保留半径适应 0.3476±0.0381，与完整闭环差 +0.0001，区间 [-0.0067, +0.0063]；组合消融 0.3996±0.0510，差 -0.0519，区间 [-0.0884, -0.0201]。诊断条件化模板在本任务中没有显示超出半径适应的额外贡献。",
+    "随机搜索 0.3650±0.0317，闭环相对均值差 -0.0173，区间 [-0.0392, +0.0020] 含零；等预算一次性随机 0.3468±0.0361，区间 [-0.0070, +0.0095] 含零；去回滚 0.3505±0.0243，区间 [-0.0159, +0.0094] 含零。当前十个种子不足以宣称闭环优于这些对照。",
+    "反馈集网格穷举 504 个配置的反馈损失均值 0.3233，但测试损失 0.3781±0.0377，高于闭环 0.3477（均值差 -0.0304，区间 [-0.0556, -0.0060]）。在有限反馈集上扩大搜索会放大选择偏差，是评价过拟合的直接证据。",
+    "主实验完整反馈 80 轮中接受 67 次、拒绝 13 次；拒绝后保留父代配置与状态哈希。去回滚消融只能接受，其反馈损失（0.3673）高于闭环（0.3457），测试损失差异不大。"
+  ],
+  "limitations": [
+    "众包为模拟环境：工作者数量、准确率分层、混淆矩阵生成与每项 7 票均为设计假设，真实平台的工作者行为更复杂。",
+    "单一数据集（1797 个手写数字）与单一固定划分，测试集 897 项；不同数据分布与任务类型未覆盖。",
+    "十个模拟众包种子只刻画模拟随机性，配对区间未纳入划分方式的不确定性，也未做多重比较校正。",
+    "反馈集被重复用于候选选择最多 24 次，网格穷举 504 次的选择偏差已经可见；闭环自身也有小幅乐观偏差（反馈损失 0.3457 对测试损失 0.3477）。",
+    "诊断阈值（0.72、0.98、0.01）、移动步长（0.8、0.15、0.30）与接受阈值来自设计者设定，未针对每个种子调整，也未系统扫描敏感性。",
+    "可靠性只使用金标集平滑准确率；未与 Dawid-Skene 等无金标 EM 估计或混淆矩阵聚合对比。",
+    "元控制器固定：系统调整的是共识 Harness 配置与提案半径，不会产生新的诊断或候选规则，属于受限 RSI。",
+    "弃权损失 ln 2 是建模假设；不同复核成本会改变最优弃权阈值。"
+  ],
+  "future_work": [
+    "在真实众包数据集（如多标注者图像或文本标注平台数据）上复现，并以专家复核作为外部反馈。",
+    "将无金标可靠性估计（EM/混淆矩阵）纳入 Harness 候选空间，比较金标校准与无监督估计的样本效率。",
+    "把反馈集划分本身作为多轮预算的一部分，引入滚动验证或置信序列控制选择偏差。",
+    "开放诊断与候选规则的可验证修改，在独立任务上测量单位成本改进效率与迁移，检验元级改进。",
+    "研究复核成本、覆盖率约束与准确率约束下的多目标接受规则。"
+  ],
+  "sources": [
+    {
+      "name": "scikit-learn load_digits",
+      "url": "https://scikit-learn.org/stable/modules/generated/sklearn.datasets.load_digits.html"
+    },
+    {
+      "name": "UCI Optical Recognition of Handwritten Digits",
+      "url": "https://archive.ics.uci.edu/dataset/80/optical+recognition+of+handwritten+digits"
+    },
+    {
+      "name": "Dawid & Skene (1979) Maximum Likelihood Estimation of Observer Error-Rates Using the EM Algorithm",
+      "url": "https://www.jstor.org/stable/2346806"
+    },
+    {
+      "name": "Zheng et al. (2017) Truth Inference in Crowdsourcing: Is the Problem Solved?",
+      "url": "https://www.vldb.org/pvldb/vol10/p541-zheng.pdf"
+    }
+  ],
+  "figures": [
+    "results/figures/test_loss.png",
+    "results/figures/iteration_curves.png"
+  ]
+}

@@ -1,0 +1,155 @@
+{
+  "initial": {
+    "n_seeds": 1,
+    "test_loss_mean": 0.7904352047622248,
+    "test_loss_std": 0.0,
+    "test_selective_accuracy_mean": 0.8974358974358975,
+    "test_coverage_mean": 1.0,
+    "feedback_loss_mean": 0.8396256842483035,
+    "feedback_evaluations": [
+      0
+    ],
+    "accepted_rounds_mean": 0.0,
+    "feedback_minus_method_mean": -0.4334614507049838,
+    "paired_seed_bootstrap_95_interval": [
+      -0.4334614507049838,
+      -0.4334614507049838
+    ]
+  },
+  "feedback": {
+    "n_seeds": 1,
+    "test_loss_mean": 0.356973754057241,
+    "test_loss_std": 0.0,
+    "test_selective_accuracy_mean": 0.9540889526542324,
+    "test_coverage_mean": 0.7770345596432553,
+    "feedback_loss_mean": 0.3968892243749885,
+    "feedback_evaluations": [
+      24
+    ],
+    "accepted_rounds_mean": 8.0,
+    "feedback_minus_method_mean": 0.0,
+    "paired_seed_bootstrap_95_interval": [
+      0.0,
+      0.0
+    ]
+  },
+  "random_search": {
+    "n_seeds": 1,
+    "test_loss_mean": 0.35169116056974153,
+    "test_loss_std": 0.0,
+    "test_selective_accuracy_mean": 0.9964601769911504,
+    "test_coverage_mean": 0.6298773690078038,
+    "feedback_loss_mean": 0.36121937206195354,
+    "feedback_evaluations": [
+      24
+    ],
+    "accepted_rounds_mean": 4.0,
+    "feedback_minus_method_mean": 0.005282593487499487,
+    "paired_seed_bootstrap_95_interval": [
+      0.005282593487499487,
+      0.005282593487499487
+    ]
+  },
+  "no_diagnosis": {
+    "n_seeds": 1,
+    "test_loss_mean": 0.356973754057241,
+    "test_loss_std": 0.0,
+    "test_selective_accuracy_mean": 0.9540889526542324,
+    "test_coverage_mean": 0.7770345596432553,
+    "feedback_loss_mean": 0.3968892243749885,
+    "feedback_evaluations": [
+      24
+    ],
+    "accepted_rounds_mean": 8.0,
+    "feedback_minus_method_mean": 0.0,
+    "paired_seed_bootstrap_95_interval": [
+      0.0,
+      0.0
+    ]
+  },
+  "fixed_radius": {
+    "n_seeds": 1,
+    "test_loss_mean": 0.41192155240143563,
+    "test_loss_std": 0.0,
+    "test_selective_accuracy_mean": 0.887402452619844,
+    "test_coverage_mean": 1.0,
+    "feedback_loss_mean": 0.4737752098346658,
+    "feedback_evaluations": [
+      24
+    ],
+    "accepted_rounds_mean": 8.0,
+    "feedback_minus_method_mean": -0.05494779834419461,
+    "paired_seed_bootstrap_95_interval": [
+      -0.05494779834419461,
+      -0.05494779834419461
+    ]
+  },
+  "no_feedback": {
+    "n_seeds": 1,
+    "test_loss_mean": 0.41192155240143563,
+    "test_loss_std": 0.0,
+    "test_selective_accuracy_mean": 0.887402452619844,
+    "test_coverage_mean": 1.0,
+    "feedback_loss_mean": 0.4737752098346658,
+    "feedback_evaluations": [
+      24
+    ],
+    "accepted_rounds_mean": 8.0,
+    "feedback_minus_method_mean": -0.05494779834419461,
+    "paired_seed_bootstrap_95_interval": [
+      -0.05494779834419461,
+      -0.05494779834419461
+    ]
+  },
+  "no_rollback": {
+    "n_seeds": 1,
+    "test_loss_mean": 0.356973754057241,
+    "test_loss_std": 0.0,
+    "test_selective_accuracy_mean": 0.9540889526542324,
+    "test_coverage_mean": 0.7770345596432553,
+    "feedback_loss_mean": 0.3968892243749885,
+    "feedback_evaluations": [
+      16
+    ],
+    "accepted_rounds_mean": 8.0,
+    "feedback_minus_method_mean": 0.0,
+    "paired_seed_bootstrap_95_interval": [
+      0.0,
+      0.0
+    ]
+  },
+  "random_budget": {
+    "n_seeds": 1,
+    "test_loss_mean": 0.35381161324419397,
+    "test_loss_std": 0.0,
+    "test_selective_accuracy_mean": 0.990909090909091,
+    "test_coverage_mean": 0.6131549609810479,
+    "feedback_loss_mean": 0.3374597359981493,
+    "feedback_evaluations": [
+      24
+    ],
+    "accepted_rounds_mean": 0.0,
+    "feedback_minus_method_mean": 0.003162140813047054,
+    "paired_seed_bootstrap_95_interval": [
+      0.003162140813047054,
+      0.003162140813047054
+    ]
+  },
+  "grid_feedback": {
+    "n_seeds": 1,
+    "test_loss_mean": 0.35381161324419397,
+    "test_loss_std": 0.0,
+    "test_selective_accuracy_mean": 0.990909090909091,
+    "test_coverage_mean": 0.6131549609810479,
+    "feedback_loss_mean": 0.3374597359981493,
+    "feedback_evaluations": [
+      504
+    ],
+    "accepted_rounds_mean": 0.0,
+    "feedback_minus_method_mean": 0.003162140813047054,
+    "paired_seed_bootstrap_95_interval": [
+      0.003162140813047054,
+      0.003162140813047054
+    ]
+  }
+}

@@ -1,0 +1,121 @@
+{
+  "purpose": "事后机制审计：在只用金标与反馈集数据的前提下延长种子 33 的反馈闭环，检验主实验轮次可逐条复现以及拒绝候选后的状态继承。主实验十种子八轮协议与结果保持原值。",
+  "seed": 33,
+  "primary_rounds": 8,
+  "audit_rounds": 12,
+  "primary_rounds_exact_match": true,
+  "test_evaluations": 0,
+  "primary_rejected_rounds": [
+    5,
+    6,
+    8
+  ],
+  "last_primary_round": {
+    "round": 8,
+    "accepted": false,
+    "diagnosis": "over_abstain",
+    "feedback_before_loss": 0.36115400272932247,
+    "feedback_after_loss": 0.36115400272932247,
+    "config_before": {
+      "gamma": 2.325620000000001,
+      "rho": 0.0,
+      "tau": 0.63
+    },
+    "config_after": {
+      "gamma": 2.325620000000001,
+      "rho": 0.0,
+      "tau": 0.63
+    },
+    "state_sha256": "bc15397196591abcfc7eb08fff15f4925b8a43bfafdcec29ba02759de53b5cf9",
+    "proposal_scale_before": 0.4026275000000002,
+    "proposal_scale_after": 0.25
+  },
+  "first_audit_round": {
+    "round": 9,
+    "diagnosis": "over_abstain",
+    "inherited_state_matches_previous": true,
+    "inherited_scale_matches_previous": true,
+    "accepted": true,
+    "feedback_before_loss": 0.36115400272932247,
+    "feedback_after_loss": 0.3513439270878847,
+    "candidates": [
+      {
+        "slot": 0,
+        "move": "keep",
+        "config": {
+          "gamma": 2.325620000000001,
+          "rho": 0.0,
+          "tau": 0.63
+        },
+        "feedback_loss": 0.36115400272932247
+      },
+      {
+        "slot": 1,
+        "move": "abstain_down",
+        "config": {
+          "gamma": 2.325620000000001,
+          "rho": 0.0,
+          "tau": 0.555
+        },
+        "feedback_loss": 0.39641204894771676
+      },
+      {
+        "slot": 2,
+        "move": "sharpen",
+        "config": {
+          "gamma": 2.5256200000000013,
+          "rho": 0.0,
+          "tau": 0.63
+        },
+        "feedback_loss": 0.3513439270878847
+      }
+    ],
+    "config_after": {
+      "gamma": 2.5256200000000013,
+      "rho": 0.0,
+      "tau": 0.63
+    },
+    "proposal_scale_after": 0.25
+  },
+  "later_audit_rounds": [
+    {
+      "round": 10,
+      "diagnosis": "over_abstain",
+      "accepted": false,
+      "feedback_before_loss": 0.3513439270878847,
+      "feedback_after_loss": 0.3513439270878847,
+      "config_after": {
+        "gamma": 2.5256200000000013,
+        "rho": 0.0,
+        "tau": 0.63
+      },
+      "proposal_scale_after": 0.25
+    },
+    {
+      "round": 11,
+      "diagnosis": "over_abstain",
+      "accepted": false,
+      "feedback_before_loss": 0.3513439270878847,
+      "feedback_after_loss": 0.3513439270878847,
+      "config_after": {
+        "gamma": 2.5256200000000013,
+        "rho": 0.0,
+        "tau": 0.63
+      },
+      "proposal_scale_after": 0.25
+    },
+    {
+      "round": 12,
+      "diagnosis": "over_abstain",
+      "accepted": false,
+      "feedback_before_loss": 0.3513439270878847,
+      "feedback_after_loss": 0.3513439270878847,
+      "config_after": {
+        "gamma": 2.5256200000000013,
+        "rho": 0.0,
+        "tau": 0.63
+      },
+      "proposal_scale_after": 0.25
+    }
+  ]
+}

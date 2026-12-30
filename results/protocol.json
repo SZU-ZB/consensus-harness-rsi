@@ -1,0 +1,166 @@
+{
+  "seeds": [
+    11,
+    22,
+    33,
+    44,
+    55,
+    66,
+    77,
+    88,
+    99,
+    110
+  ],
+  "rounds": 8,
+  "candidates_per_round": 3,
+  "budget_feedback_evaluations": 24,
+  "random_budget_size": 24,
+  "methods": [
+    "initial",
+    "feedback",
+    "random_search",
+    "no_diagnosis",
+    "fixed_radius",
+    "no_feedback",
+    "no_rollback",
+    "random_budget",
+    "grid_feedback"
+  ],
+  "loop_methods": [
+    "feedback",
+    "random_search",
+    "no_diagnosis",
+    "fixed_radius",
+    "no_feedback",
+    "no_rollback"
+  ],
+  "budget_methods": [
+    "feedback",
+    "random_search",
+    "no_diagnosis",
+    "fixed_radius",
+    "no_feedback",
+    "random_budget"
+  ],
+  "no_rollback_evaluations": 16,
+  "method_descriptions": {
+    "initial": "default rule: uniform majority vote, no filter, no abstention",
+    "feedback": "diagnosis-conditioned candidates + adaptive radius + selection + rollback",
+    "random_search": "three iid grid configs per round, same selection and rollback",
+    "no_diagnosis": "progress-template candidates (no diagnosis) + adaptive radius",
+    "fixed_radius": "diagnosis-conditioned candidates + fixed radius 1.0",
+    "no_feedback": "progress-template candidates + fixed radius 1.0 (combined ablation)",
+    "no_rollback": "full proposals, always accepts the better of two modified branches",
+    "random_budget": "one-shot 24 random grid configs, pick best on feedback",
+    "grid_feedback": "exhaustive 504-config grid on feedback (reference, larger budget)"
+  },
+  "initial_config": {
+    "gamma": 0.0,
+    "rho": 0.0,
+    "tau": 0.0
+  },
+  "acceptance": "accept iff best candidate feedback loss < parent feedback loss - 1e-9; no_rollback always accepts the better of its two modified branches",
+  "selection": "minimum feedback referral loss, deterministic slot tie break",
+  "test_access": "Only after every search for a seed is complete. Sealed test metrics never enter proposal, diagnosis or acceptance.",
+  "crowd": {
+    "workers": 24,
+    "votes_per_item": 7,
+    "archetypes_count_low_high": [
+      [
+        4,
+        0.84,
+        0.93
+      ],
+      [
+        5,
+        0.66,
+        0.8
+      ],
+      [
+        6,
+        0.48,
+        0.64
+      ],
+      [
+        5,
+        0.25,
+        0.42
+      ],
+      [
+        4,
+        0.05,
+        0.15
+      ]
+    ],
+    "gold_prior_strength": 2.0,
+    "gold_prior_accuracy": 0.5,
+    "abstain_loss": 0.6931471805599453,
+    "simulation": "worker accuracy drawn uniformly per archetype; confusion matrix off-diagonal mass proportional to class-centroid similarity times Gamma(2,1) noise; each item receives 7 distinct workers sampled uniformly without replacement"
+  },
+  "splits": {
+    "gold": 300,
+    "feedback": 600,
+    "test": 897,
+    "seed": 2026
+  },
+  "diagnosis": {
+    "coverage_low": 0.72,
+    "coverage_high": 0.98,
+    "plateau_gain": 0.01,
+    "order": [
+      "over_abstain if coverage < coverage_low",
+      "no_abstain if coverage > coverage_high",
+      "plateau if previous_gain < plateau_gain",
+      "progress otherwise"
+    ]
+  },
+  "moves": {
+    "gamma_step": 0.8,
+    "rho_step": 0.15,
+    "tau_step": 0.3,
+    "gamma_max": 6.0,
+    "rho_max": 0.6,
+    "tau_max": 0.95
+  },
+  "radius": {
+    "start": 1.0,
+    "min": 0.25,
+    "max": 2.0,
+    "grow": 1.1,
+    "shrink": 0.5,
+    "gain_threshold": 0.01
+  },
+  "random_grid": {
+    "gamma": [
+      0.0,
+      0.5,
+      1.0,
+      1.5,
+      2.0,
+      2.5,
+      3.0,
+      4.0,
+      5.0
+    ],
+    "rho": [
+      0.0,
+      0.05,
+      0.1,
+      0.2,
+      0.3,
+      0.4,
+      0.6
+    ],
+    "tau": [
+      0.0,
+      0.3,
+      0.4,
+      0.5,
+      0.6,
+      0.7,
+      0.8,
+      0.9
+    ]
+  },
+  "scope": "Bounded consensus-harness RSI on a simulated crowdsourcing platform. Diagnostic and update rules are fixed by the experiment designer."
+}

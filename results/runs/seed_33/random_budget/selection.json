@@ -1,0 +1,398 @@
+{
+  "method": "random_budget",
+  "seed": 33,
+  "budget": 24,
+  "candidates": [
+    {
+      "slot": 0,
+      "config": {
+        "gamma": 1.5,
+        "rho": 0.05,
+        "tau": 0.3
+      },
+      "feedback": {
+        "loss": 0.5965054458926754,
+        "coverage": 0.9883333333333333,
+        "abstain_rate": 0.011666666666666714,
+        "selective_accuracy": 0.9190556492411467,
+        "mean_confidence_on_decided": 0.6836258548331868
+      },
+      "state_sha256": "2771607f1fd9cba93257bf50addd4fa9e64c97a38bf27a6a511637a0eee55bee"
+    },
+    {
+      "slot": 1,
+      "config": {
+        "gamma": 5.0,
+        "rho": 0.05,
+        "tau": 0.4
+      },
+      "feedback": {
+        "loss": 0.5313590814404099,
+        "coverage": 0.99,
+        "abstain_rate": 0.010000000000000009,
+        "selective_accuracy": 0.8872053872053872,
+        "mean_confidence_on_decided": 0.8206838507685136
+      },
+      "state_sha256": "203532eb93a42c3b9a94c4a44382ebc90ff5f507c8e19086b86d11f6f4d4bae0"
+    },
+    {
+      "slot": 2,
+      "config": {
+        "gamma": 1.5,
+        "rho": 0.6,
+        "tau": 0.6
+      },
+      "feedback": {
+        "loss": 1.4310311245692209,
+        "coverage": 0.7766666666666666,
+        "abstain_rate": 0.22333333333333338,
+        "selective_accuracy": 0.9334763948497854,
+        "mean_confidence_on_decided": 0.9206613677143618
+      },
+      "state_sha256": "47f028e8d15e4e091edc2222952e4f2da808678fbc47a4501168d2e13cfb2d34"
+    },
+    {
+      "slot": 3,
+      "config": {
+        "gamma": 0.5,
+        "rho": 0.4,
+        "tau": 0.7
+      },
+      "feedback": {
+        "loss": 0.5322065883970198,
+        "coverage": 0.5416666666666666,
+        "abstain_rate": 0.45833333333333337,
+        "selective_accuracy": 0.9876923076923076,
+        "mean_confidence_on_decided": 0.8786221716106558
+      },
+      "state_sha256": "36d82e10d1b66985b84884fc43dedb085c0c5de6de255107bfbdde674a7e8662"
+    },
+    {
+      "slot": 4,
+      "config": {
+        "gamma": 1.0,
+        "rho": 0.0,
+        "tau": 0.5
+      },
+      "feedback": {
+        "loss": 0.43501533561379363,
+        "coverage": 0.76,
+        "abstain_rate": 0.24,
+        "selective_accuracy": 0.993421052631579,
+        "mean_confidence_on_decided": 0.7180154424557427
+      },
+      "state_sha256": "0bfefa031b8ff2fd2c33831c7bb18777dbcc6334dc944da33ee0de0d44c111f7"
+    },
+    {
+      "slot": 5,
+      "config": {
+        "gamma": 2.5,
+        "rho": 0.1,
+        "tau": 0.0
+      },
+      "feedback": {
+        "loss": 0.5532508302777631,
+        "coverage": 1.0,
+        "abstain_rate": 0.0,
+        "selective_accuracy": 0.9,
+        "mean_confidence_on_decided": 0.7345322784005354
+      },
+      "state_sha256": "9a8f72d7d2b96133d6be93a65b710448254aeb2b6c7ae0925c001e360cb07dff"
+    },
+    {
+      "slot": 6,
+      "config": {
+        "gamma": 0.0,
+        "rho": 0.3,
+        "tau": 0.5
+      },
+      "feedback": {
+        "loss": 0.5824226807794004,
+        "coverage": 0.8133333333333334,
+        "abstain_rate": 0.18666666666666665,
+        "selective_accuracy": 0.9795081967213115,
+        "mean_confidence_on_decided": 0.699307181889149
+      },
+      "state_sha256": "c52a34fe21cd28f7095f9995814689dd3572b8ff66c631693f778d1c1b9a229b"
+    },
+    {
+      "slot": 7,
+      "config": {
+        "gamma": 0.5,
+        "rho": 0.1,
+        "tau": 0.6
+      },
+      "feedback": {
+        "loss": 0.47771629169250673,
+        "coverage": 0.5466666666666666,
+        "abstain_rate": 0.45333333333333337,
+        "selective_accuracy": 0.9939024390243902,
+        "mean_confidence_on_decided": 0.7522171170748125
+      },
+      "state_sha256": "8f9de80b9302359ac6ec3368547afbc52fb131ae69f4f4029f921632a51a071d"
+    },
+    {
+      "slot": 8,
+      "config": {
+        "gamma": 0.5,
+        "rho": 0.1,
+        "tau": 0.3
+      },
+      "feedback": {
+        "loss": 0.6634958574148638,
+        "coverage": 0.97,
+        "abstain_rate": 0.030000000000000027,
+        "selective_accuracy": 0.9467353951890034,
+        "mean_confidence_on_decided": 0.6295228655927182
+      },
+      "state_sha256": "b83945265f1b7a6fe6e525e5ce2901df30a1b83e6a3a028c00511ecd7bd3b8e9"
+    },
+    {
+      "slot": 9,
+      "config": {
+        "gamma": 1.5,
+        "rho": 0.4,
+        "tau": 0.5
+      },
+      "feedback": {
+        "loss": 0.8248773257932733,
+        "coverage": 0.8633333333333333,
+        "abstain_rate": 0.13666666666666671,
+        "selective_accuracy": 0.9459459459459459,
+        "mean_confidence_on_decided": 0.7946717482394402
+      },
+      "state_sha256": "6da683eeb92c63422e344f74beee7dcc12c164e06671f7fafbc0206fb899c092"
+    },
+    {
+      "slot": 10,
+      "config": {
+        "gamma": 2.0,
+        "rho": 0.1,
+        "tau": 0.4
+      },
+      "feedback": {
+        "loss": 0.4917812029397867,
+        "coverage": 0.95,
+        "abstain_rate": 0.050000000000000044,
+        "selective_accuracy": 0.9368421052631579,
+        "mean_confidence_on_decided": 0.72927553574248
+      },
+      "state_sha256": "f63d44d048db9f4894910bb3b584acbfed8dcb708f6e97b0917f882c21acdb14"
+    },
+    {
+      "slot": 11,
+      "config": {
+        "gamma": 1.5,
+        "rho": 0.4,
+        "tau": 0.7
+      },
+      "feedback": {
+        "loss": 0.5012320904496336,
+        "coverage": 0.585,
+        "abstain_rate": 0.41500000000000004,
+        "selective_accuracy": 0.9914529914529915,
+        "mean_confidence_on_decided": 0.8855381301360238
+      },
+      "state_sha256": "9a531a8dcc276a86fe2fc93989950065ae26fd54fad6d6b55d005eddda669103"
+    },
+    {
+      "slot": 12,
+      "config": {
+        "gamma": 5.0,
+        "rho": 0.0,
+        "tau": 0.0
+      },
+      "feedback": {
+        "loss": 0.5382494007557621,
+        "coverage": 1.0,
+        "abstain_rate": 0.0,
+        "selective_accuracy": 0.8833333333333333,
+        "mean_confidence_on_decided": 0.8161684760415242
+      },
+      "state_sha256": "ddfe9123248233d915c90fc25f10187810a86b2760ea5b8d79aad688e9f1f078"
+    },
+    {
+      "slot": 13,
+      "config": {
+        "gamma": 3.0,
+        "rho": 0.1,
+        "tau": 0.3
+      },
+      "feedback": {
+        "loss": 0.5401303414864604,
+        "coverage": 0.9983333333333333,
+        "abstain_rate": 0.0016666666666667052,
+        "selective_accuracy": 0.8964941569282137,
+        "mean_confidence_on_decided": 0.7564662903425755
+      },
+      "state_sha256": "c2e75188d149a933a4a7affdde96652347e08fd4e23ec58d4e309a17937e4e01"
+    },
+    {
+      "slot": 14,
+      "config": {
+        "gamma": 5.0,
+        "rho": 0.1,
+        "tau": 0.3
+      },
+      "feedback": {
+        "loss": 0.5370060549560163,
+        "coverage": 0.9983333333333333,
+        "abstain_rate": 0.0016666666666667052,
+        "selective_accuracy": 0.8848080133555927,
+        "mean_confidence_on_decided": 0.817056334586468
+      },
+      "state_sha256": "6360d830f1a8855fcf6a501a8152a6d5eb2faaa4ed9411258e35964605d5c9f3"
+    },
+    {
+      "slot": 15,
+      "config": {
+        "gamma": 5.0,
+        "rho": 0.6,
+        "tau": 0.0
+      },
+      "feedback": {
+        "loss": 1.9567406167305725,
+        "coverage": 0.9733333333333334,
+        "abstain_rate": 0.026666666666666616,
+        "selective_accuracy": 0.8818493150684932,
+        "mean_confidence_on_decided": 0.8634416512281261
+      },
+      "state_sha256": "8a10ec6ddb2df496c259592be46ac2c75d2ca14047e9942e668d1141a95209bc"
+    },
+    {
+      "slot": 16,
+      "config": {
+        "gamma": 0.0,
+        "rho": 0.3,
+        "tau": 0.0
+      },
+      "feedback": {
+        "loss": 0.7988616475977017,
+        "coverage": 1.0,
+        "abstain_rate": 0.0,
+        "selective_accuracy": 0.9,
+        "mean_confidence_on_decided": 0.6345277777777778
+      },
+      "state_sha256": "233c46d320e03c896b6ae201cb99061921a76a84a21fca65261e7968adb5f5bf"
+    },
+    {
+      "slot": 17,
+      "config": {
+        "gamma": 4.0,
+        "rho": 0.05,
+        "tau": 0.3
+      },
+      "feedback": {
+        "loss": 0.5317265727693111,
+        "coverage": 0.9983333333333333,
+        "abstain_rate": 0.0016666666666667052,
+        "selective_accuracy": 0.8898163606010017,
+        "mean_confidence_on_decided": 0.7909065659737528
+      },
+      "state_sha256": "9f6ec971a6bd32f2cf27aed436e836e9f9c1b82daa4def5526566eb550ab332d"
+    },
+    {
+      "slot": 18,
+      "config": {
+        "gamma": 1.0,
+        "rho": 0.6,
+        "tau": 0.7
+      },
+      "feedback": {
+        "loss": 1.416626620018664,
+        "coverage": 0.6533333333333333,
+        "abstain_rate": 0.3466666666666667,
+        "selective_accuracy": 0.9362244897959183,
+        "mean_confidence_on_decided": 0.9665725997916282
+      },
+      "state_sha256": "b6c206dc907eea7b7d6f8efd9b042be13bf5a781fb898c4a4c50e3fc7fa03cc9"
+    },
+    {
+      "slot": 19,
+      "config": {
+        "gamma": 4.0,
+        "rho": 0.05,
+        "tau": 0.5
+      },
+      "feedback": {
+        "loss": 0.4551158784331371,
+        "coverage": 0.9266666666666666,
+        "abstain_rate": 0.07333333333333336,
+        "selective_accuracy": 0.9172661870503597,
+        "mean_confidence_on_decided": 0.8173219395131521
+      },
+      "state_sha256": "ac562b7361bc67e5f418288ff5b09347ab01f846286b722a1a6f9cf53ab90a26"
+    },
+    {
+      "slot": 20,
+      "config": {
+        "gamma": 1.0,
+        "rho": 0.6,
+        "tau": 0.3
+      },
+      "feedback": {
+        "loss": 1.979463298519836,
+        "coverage": 0.97,
+        "abstain_rate": 0.030000000000000027,
+        "selective_accuracy": 0.8865979381443299,
+        "mean_confidence_on_decided": 0.835134048326154
+      },
+      "state_sha256": "f44e0ce4b14be074a8c45c4537d416f4cbeae4ed0d76fecfaa913c0618f8979f"
+    },
+    {
+      "slot": 21,
+      "config": {
+        "gamma": 3.0,
+        "rho": 0.1,
+        "tau": 0.7
+      },
+      "feedback": {
+        "loss": 0.35507303765854276,
+        "coverage": 0.6166666666666667,
+        "abstain_rate": 0.3833333333333333,
+        "selective_accuracy": 0.9945945945945946,
+        "mean_confidence_on_decided": 0.8791245129470148
+      },
+      "state_sha256": "dbb7693c94ee59df6fb116d6fe6e7d660e2a6d3ea907fdb208785967659fb42a"
+    },
+    {
+      "slot": 22,
+      "config": {
+        "gamma": 0.5,
+        "rho": 0.3,
+        "tau": 0.3
+      },
+      "feedback": {
+        "loss": 0.6488265135030614,
+        "coverage": 0.9683333333333334,
+        "abstain_rate": 0.03166666666666662,
+        "selective_accuracy": 0.9466437177280551,
+        "mean_confidence_on_decided": 0.6698664790634343
+      },
+      "state_sha256": "31b835a45ce84694b47e0a096df6cf1c1e50a423b4a51bee88c24313746a3c01"
+    },
+    {
+      "slot": 23,
+      "config": {
+        "gamma": 1.0,
+        "rho": 0.4,
+        "tau": 0.8
+      },
+      "feedback": {
+        "loss": 0.5877383742791953,
+        "coverage": 0.3883333333333333,
+        "abstain_rate": 0.6116666666666667,
+        "selective_accuracy": 0.9871244635193133,
+        "mean_confidence_on_decided": 0.939748026722536
+      },
+      "state_sha256": "9faa37b3b914a55aad370af9d4e6c225712129edb8a02535c90aaca3fad34097"
+    }
+  ],
+  "winner_slot": 21,
+  "chosen_config": {
+    "gamma": 3.0,
+    "rho": 0.1,
+    "tau": 0.7
+  },
+  "chosen_state_sha256": "dbb7693c94ee59df6fb116d6fe6e7d660e2a6d3ea907fdb208785967659fb42a"
+}
